@@ -10,7 +10,9 @@ import {
     LayoutGrid,
     Send,
     ShieldCheck,
+    UsersRound,
 } from 'lucide-react';
+import UserAdministrationController from '@/actions/App/Http/Controllers/Administration/UserAdministrationController';
 import AuditLogController from '@/actions/App/Http/Controllers/Audit/AuditLogController';
 import AssessmentAssignmentController from '@/actions/App/Http/Controllers/Assessments/AssessmentAssignmentController';
 import CandidateApplicationController from '@/actions/App/Http/Controllers/Candidates/CandidateApplicationController';
@@ -30,7 +32,7 @@ const reports = {
     icon: ChartColumnBig,
     cy: 'reports',
     description:
-        'Indicadores del proceso: postulaciones, preselección y tiempos (RF-28, candidato).',
+        'Indicadores del proceso: postulaciones, preselección y tiempos.',
 };
 
 const portal: NavGroup = {
@@ -69,11 +71,69 @@ function general(unread: number): NavGroup {
     };
 }
 
+/** Roles del software heredado que no operan en la versión minera (Fase 2B). */
+export const legacyRoles: RoleValue[] = [
+    'solicitante',
+    'aprobador',
+    'evaluador',
+];
+
 export function navigationFor(
     role: RoleValue | null | undefined,
     unread = 0,
+    mining = false,
 ): NavGroup[] {
+    // Fase 2B: en la versión minera operan administrador, RR. HH. y postulante.
+    // Los roles heredados conservan su cuenta, pero no tienen funciones: el
+    // servidor les responde 403 fuera del panel, el perfil y los avisos.
+    if (mining && role && legacyRoles.includes(role)) {
+        return [general(unread), portal];
+    }
+
+    if (mining && role === 'rrhh') {
+        return [
+            general(unread),
+            {
+                label: 'Reclutamiento',
+                items: [
+                    {
+                        title: 'Vacantes y postulaciones',
+                        href: VacancyController.index(),
+                        icon: Briefcase,
+                        cy: 'vacancies',
+                        description:
+                            'Cree, publique y cierre vacantes; registre la evaluación inicial y decida la preselección.',
+                        rf: ['R-05', 'R-06', 'R-07', 'R-20', 'R-21'],
+                    },
+                    reports,
+                ],
+            },
+            portal,
+        ];
+    }
+
     switch (role) {
+        // Fase 2A: el administrador gestiona las cuentas internas de su
+        // organización y nada del reclutamiento (mínimo privilegio).
+        case 'administrador':
+            return [
+                general(unread),
+                {
+                    label: 'Administración',
+                    items: [
+                        {
+                            title: 'Usuarios',
+                            href: UserAdministrationController.index(),
+                            icon: UsersRound,
+                            cy: 'admin-users',
+                            description:
+                                'Cuentas internas de su organización: altas, datos, roles y desactivación.',
+                            rf: ['R-09', 'R-10'],
+                        },
+                    ],
+                },
+                portal,
+            ];
         case 'solicitante':
             return [
                 general(unread),

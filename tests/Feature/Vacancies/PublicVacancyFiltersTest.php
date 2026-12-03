@@ -117,7 +117,8 @@ class PublicVacancyFiltersTest extends TestCase
 
         $this->get(route('jobs.index', ['q' => 'docente', 'ubicacion' => 'Huancayo', 'contrato' => 'tiempo_completo']))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('filters', ['q' => 'docente', 'organizacion' => null, 'ubicacion' => 'Huancayo', 'contrato' => 'tiempo_completo'])
+                // Fase 2B: the area filter (R-07) is part of the criteria; unused here, so null.
+                ->where('filters', ['q' => 'docente', 'organizacion' => null, 'ubicacion' => 'Huancayo', 'contrato' => 'tiempo_completo', 'area' => null])
                 ->where('vacancies.meta.total', 1));
     }
 

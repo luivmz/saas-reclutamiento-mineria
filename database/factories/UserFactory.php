@@ -45,6 +45,11 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => UserRole::Candidate, 'organization_id' => null]);
     }
 
+    public function administrator(Organization $organization): static
+    {
+        return $this->staff(UserRole::Administrator, $organization);
+    }
+
     public function requester(Organization $organization): static
     {
         return $this->staff(UserRole::Requester, $organization);
@@ -68,6 +73,14 @@ class UserFactory extends Factory
     private function staff(UserRole $role, Organization $organization): static
     {
         return $this->state(fn () => ['role' => $role, 'organization_id' => $organization->id]);
+    }
+
+    /**
+     * Fase 2A: the account was deactivated by an administrator.
+     */
+    public function deactivated(): static
+    {
+        return $this->state(fn () => ['deactivated_at' => now()]);
     }
 
     /**

@@ -14,6 +14,8 @@
         "e2e:up": "docker compose --profile e2e up -d --wait app-e2e queue-e2e",
         "e2e:reset": "docker compose --profile e2e exec -T app-e2e php artisan e2e:reset",
         "cy:run": "npm run e2e:setup && docker compose --profile e2e run --rm cypress",
+        "cy:run:experimental": "npm run e2e:setup && docker compose --profile e2e run --rm -e E2E_SUITE=experimental cypress",
+        "cy:run:heredada": "npm run e2e:setup && docker compose --profile e2e run --rm -e E2E_SUITE=heredada cypress",
         "cy:open": "npm run e2e:setup && npm run e2e:up && npx --yes cypress@15.3.0 open --e2e --config-file cypress.config.cjs"
     },
     "dependencies": {

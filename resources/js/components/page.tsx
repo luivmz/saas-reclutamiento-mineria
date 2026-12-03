@@ -46,7 +46,7 @@ export function PageHeader({
                     </div>
                 )}
                 <h1
-                    className="font-serif text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"
+                    className="font-serif text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
                     data-cy="page-title"
                 >
                     {title}

@@ -1,3 +1,9 @@
+// Lote funcional: en la versión minera el portal ofrece solo convocatorias del flujo minero; la convocatoria publicada
+// y la que ya no recibe postulaciones son las de CastorDemoFlowSeeder. El modo heredado conserva las suyas.
+const mining = Cypress.env('CASTOR_FLUJO_MINERO') !== false;
+const publishedCall = (demo) =>
+    mining ? demo.mining.vacancies.main : demo.vacancies.published;
+
 describe('E2E-05 · El postulante completa su perfil y postula (RF-08 a RF-11)', () => {
     beforeEach(() => {
         cy.resetDatabase();
@@ -5,7 +11,7 @@ describe('E2E-05 · El postulante completa su perfil y postula (RF-08 a RF-11)',
     });
 
     it('completa perfil, carga su CV, postula y recibe la confirmación', function () {
-        const vacancy = this.demo.vacancies.published;
+        const vacancy = publishedCall(this.demo);
 
         cy.loginAs('candidateNew');
 

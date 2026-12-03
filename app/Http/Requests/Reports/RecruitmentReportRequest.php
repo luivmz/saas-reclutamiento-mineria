@@ -47,6 +47,12 @@ class RecruitmentReportRequest extends FormRequest
                     ->whereNot('status', VacancyStatus::Draft->value),
             ],
             'estado' => ['nullable', Rule::enum(ApplicationStatus::class)],
+            // Lote funcional (R-22): corte por postulante, solo quienes postularon a la organización.
+            'postulante' => [
+                'nullable',
+                'integer',
+                Rule::exists('applications', 'candidate_id')->where('organization_id', $this->user()->organization_id),
+            ],
         ];
     }
 
@@ -80,6 +86,7 @@ class RecruitmentReportRequest extends FormRequest
             'hasta' => 'fecha hasta',
             'vacante' => 'vacante',
             'estado' => 'etapa',
+            'postulante' => 'postulante',
         ];
     }
 
@@ -94,6 +101,8 @@ class RecruitmentReportRequest extends FormRequest
             'hasta.after_or_equal' => 'La fecha hasta debe ser igual o posterior a la fecha desde.',
             'vacante.exists' => 'La vacante seleccionada no está disponible en su organización.',
             'estado.enum' => 'La etapa seleccionada no es válida.',
+            'postulante.exists' => 'El postulante seleccionado no tiene postulaciones en su organización.',
+            'postulante.integer' => 'El postulante seleccionado no es válido.',
         ];
     }
 
@@ -102,6 +111,11 @@ class RecruitmentReportRequest extends FormRequest
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
+    public function candidateId(): ?int
+    {
+        return $this->filled('postulante') ? (int) $this->input('postulante') : null;
+    }
+
     public function period(): array
     {
         $to = $this->filled('hasta')

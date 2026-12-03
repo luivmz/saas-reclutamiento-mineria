@@ -1,6 +1,7 @@
 import type { Presented } from '@/types/recruitment';
 
 export type RoleValue =
+    | 'administrador'
     | 'solicitante'
     | 'rrhh'
     | 'aprobador'
@@ -13,6 +14,7 @@ export type User = {
     email: string;
     role: RoleValue;
     organization_id: number | null;
+    deactivated_at?: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;

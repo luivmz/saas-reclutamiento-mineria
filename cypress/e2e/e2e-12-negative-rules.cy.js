@@ -1,5 +1,10 @@
 // Priority negative scenarios through the real HTTP stack. Invalid login is covered in E2E-01; exhaustive
 // authorization matrices stay in PHPUnit.
+// Fase 2B: in the mining version (suite «castor») the job requests, evaluator sessions, ranking, final decision and
+// selection are outside the product: their routes answer 404 and the inherited roles 403 (MiningFlowAccessTest).
+// The inherited mode keeps the original checks.
+const mining = Cypress.env('CASTOR_FLUJO_MINERO') !== false;
+
 describe('Negativos · permisos y reglas del proceso', () => {
     before(() => cy.resetDatabase());
 
@@ -11,8 +16,9 @@ describe('Negativos · permisos y reglas del proceso', () => {
         cy.request({ url: '/vacantes', failOnStatusCode: false }).its('status').should('eq', 403);
 
         cy.loginAs('candidate');
-        cy.request({ url: '/requerimientos', failOnStatusCode: false }).its('status').should('eq', 403);
-        cy.request({ url: '/mis-evaluaciones', failOnStatusCode: false }).its('status').should('eq', 403);
+        cy.request({ url: '/requerimientos', failOnStatusCode: false }).its('status').should('eq', mining ? 404 : 403);
+        cy.request({ url: '/mis-evaluaciones', failOnStatusCode: false }).its('status').should('eq', mining ? 404 : 403);
+        cy.request({ url: '/vacantes', failOnStatusCode: false }).its('status').should('eq', 403);
 
         cy.loginAs('evaluator');
         cy.request({ url: '/auditoria', failOnStatusCode: false }).its('status').should('eq', 403);
@@ -42,6 +48,19 @@ describe('Negativos · permisos y reglas del proceso', () => {
             human_confirmation: true,
         };
 
+        if (mining) {
+            // Nobody registers a final decision in the mining version: the route does not exist for anyone.
+            ['hr', 'evaluator', 'approver'].forEach((role) => {
+                cy.loginAs(role);
+                cy.visit('/dashboard');
+                cy.appRequest('POST', `/vacantes/${vacancy.id}/decision`, body).its('status').should('be.oneOf', [403, 404]);
+            });
+            cy.loginAs('hr');
+            cy.request({ url: `/vacantes/${vacancy.id}/comparacion`, failOnStatusCode: false }).its('status').should('eq', 404);
+
+            return;
+        }
+
         cy.loginAs('hr');
         cy.visit(`/vacantes/${vacancy.id}/comparacion`);
         cy.dataCy('decision-panel').should('not.exist');
@@ -60,6 +79,16 @@ describe('Negativos · permisos y reglas del proceso', () => {
         const closed = this.demo.vacancies.closed;
 
         cy.loginAs('hr');
+
+        if (mining) {
+            // Selection and closing are inherited operations: their routes answer 404 in the mining version.
+            cy.visit('/dashboard');
+            cy.appRequest('POST', `/vacantes/${closed.id}/seleccion`).its('status').should('eq', 404);
+            cy.appRequest('POST', `/vacantes/${closed.id}/cerrar`).its('status').should('eq', 404);
+
+            return;
+        }
+
         cy.visit(`/vacantes/${closed.id}/comparacion`);
         cy.dataCy('closure-summary').should('be.visible');
         cy.dataCy('register-selection').should('not.exist');

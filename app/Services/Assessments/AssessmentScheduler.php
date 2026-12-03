@@ -136,10 +136,11 @@ class AssessmentScheduler
             ->whereKey($evaluatorId)
             ->where('organization_id', $application->organization_id)
             ->where('role', UserRole::Evaluator)
+            ->active()
             ->exists();
 
         if (! $validEvaluator) {
-            throw new BusinessRuleException('El evaluador seleccionado no pertenece a esta organización.', 'evaluator_id');
+            throw new BusinessRuleException('El evaluador seleccionado no pertenece a esta organización o su cuenta está desactivada.', 'evaluator_id');
         }
 
         return [

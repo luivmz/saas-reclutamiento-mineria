@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ContractType;
+use App\Http\Requests\Applications\DocumentRules;
 use App\Http\Requests\Vacancies\PublicVacancyFilterRequest;
 use App\Http\Resources\VacancyResource;
 use App\Http\Support\RequisitosPostulacion;
@@ -12,6 +13,7 @@ use App\Models\Organization;
 use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Support\MiningFlow;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,6 +38,8 @@ class PublicVacancyController extends Controller
             ->when($criteria['q'] !== '', fn (Builder $query) => $query->where('title', 'ilike', '%'.$criteria['q'].'%'))
             ->when($criteria['organizacion'] !== null, fn (Builder $query) => $query->where('organization_id', $criteria['organizacion']))
             ->when($criteria['ubicacion'] !== null, fn (Builder $query) => $query->where('location', $criteria['ubicacion']))
+            // Fase 2B (R-07): filtro por área.
+            ->when($criteria['area'] !== null, fn (Builder $query) => $query->where('area', $criteria['area']))
             ->when($criteria['contrato'] !== null, fn (Builder $query) => $query->where('contract_type', $criteria['contrato']))
             ->orderBy('closes_at')
             // Desempate estable: con fechas de cierre iguales, cada página conserva siempre las mismas convocatorias.
@@ -61,6 +65,8 @@ class PublicVacancyController extends Controller
             'candidate' => $this->candidateContext($request->user(), $model),
             // Requisitos comunes a toda postulación (perfil y CV), distintos de los de esta convocatoria.
             'requisitos' => RequisitosPostulacion::toArray(),
+            // Lote funcional (R-15): formats and size of the documents sent with the application.
+            'documentos' => ['formatos' => 'PDF, JPG o PNG', 'tamano' => DocumentRules::limitText()],
         ]);
     }
 
@@ -121,7 +127,15 @@ class PublicVacancyController extends Controller
             ->values()
             ->all();
 
-        return ['organizaciones' => $organizations, 'ubicaciones' => $locations, 'contratos' => $contracts];
+        $areas = $this->publishedVacancies()
+            ->whereNotNull('area')
+            ->distinct()
+            ->orderBy('area')
+            ->pluck('area')
+            ->map(fn (string $area) => ['value' => $area, 'label' => $area])
+            ->all();
+
+        return ['organizaciones' => $organizations, 'ubicaciones' => $locations, 'contratos' => $contracts, 'areas' => $areas];
     }
 
     /**
@@ -129,6 +143,12 @@ class PublicVacancyController extends Controller
      */
     private function publishedVacancies(): Builder
     {
-        return Vacancy::query()->withoutGlobalScope(OrganizationScope::class)->published();
+        $query = Vacancy::query()->withoutGlobalScope(OrganizationScope::class);
+
+        // Fase 2B (R-07): in the mining version the portal lists only current calls, the ones that accept
+        // applications today. A closed reception or a passed deadline takes the call out of the portal.
+        // Preparación del despliegue: and only the calls of the mining flow (created directly by RR. HH.); the
+        // inherited vacancies, born from a job request, are kept as history and are not offered.
+        return MiningFlow::enabled() ? $query->acceptingApplications()->miningFlow() : $query->published();
     }
 }

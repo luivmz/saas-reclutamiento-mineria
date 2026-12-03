@@ -7,20 +7,100 @@
     },
     "vacancies": {
         "draft": { "id": 1, "title": "Docente de Inglés - Primaria" },
-        "published": { "id": 2, "title": "Docente de Comunicación - Secundaria" },
+        "published": {
+            "id": 2,
+            "title": "Docente de Comunicación - Secundaria"
+        },
         "ranking": { "id": 3, "title": "Auxiliar de Educación Inicial" },
         "closed": { "id": 4, "title": "Coordinador(a) de Tutoría" },
         "orgB": { "id": 5, "title": "Asistente Administrativo (Demo B)" },
-        "riskScenario": { "id": 6, "title": "Docente de Ciencia y Tecnología - Secundaria" }
+        "riskScenario": {
+            "id": 6,
+            "title": "Docente de Ciencia y Tecnología - Secundaria"
+        }
     },
     "applications": {
         "submitted": { "id": 1, "candidate": "Andrea Poma (ficticia)" },
-        "rankingFirst": { "id": 4, "candidate": "Diego Mendoza (ficticio)", "total": "85.5" },
-        "rankingSecond": { "id": 5, "candidate": "Estela Ñahui (ficticia)", "total": "83.5" },
-        "rankingThird": { "id": 6, "candidate": "Fabio Llanos (ficticio)", "total": "68.5" },
+        "rankingFirst": {
+            "id": 4,
+            "candidate": "Diego Mendoza (ficticio)",
+            "total": "85.5"
+        },
+        "rankingSecond": {
+            "id": 5,
+            "candidate": "Estela Ñahui (ficticia)",
+            "total": "83.5"
+        },
+        "rankingThird": {
+            "id": 6,
+            "candidate": "Fabio Llanos (ficticio)",
+            "total": "68.5"
+        },
         "orgB": { "id": 10 }
     },
     "evaluations": {
         "pending": { "id": 1, "candidate": "Claudia Vilca (ficticia)" }
+    },
+    "_usersComment": "Fase 2A: hrOrgB comes from DemoSeeder; admin from CastorDemoAdminSeeder, which DatabaseSeeder runs last.",
+    "users": {
+        "hrA": { "id": 2, "email": "rrhh@andino.test" },
+        "hrOrgB": { "id": 7, "email": "rrhh@demob.test" },
+        "admin": { "id": 17, "email": "admin@elcastor.test" }
+    },
+    "_miningComment": "Fase 2B: CastorDemoFlowSeeder, after DemoSeeder and CastorDemoAdminSeeder (identifiers checked after e2e:reset).",
+    "mining": {
+        "users": {
+            "hrCastor": { "id": 18, "email": "rrhh@elcastor.test" }
+        },
+        "vacancies": {
+            "main": {
+                "id": 7,
+                "title": "Operador(a) de Equipo Pesado - Mina (ficticia)"
+            },
+            "receptionClosed": {
+                "id": 8,
+                "title": "Técnico(a) de Mantenimiento Mecánico (ficticia)"
+            },
+            "draft": {
+                "id": 9,
+                "title": "Supervisor(a) de Seguridad y Salud Ocupacional (ficticia)"
+            },
+            "demoB": {
+                "id": 10,
+                "title": "Asistente de Almacén (Demo B, ficticia)"
+            },
+            "filter": {
+                "id": 11,
+                "title": "Ayudante de Perforación (ficticia)"
+            }
+        },
+        "applications": {
+            "submitted": { "id": 14, "status": "postulado" },
+            "inEvaluation": { "id": 15, "status": "evaluacion_inicial" },
+            "evaluated": { "id": 16, "status": "evaluacion_inicial" },
+            "preselected": { "id": 17, "status": "preseleccionado_final" },
+            "notPreselected": {
+                "id": 18,
+                "status": "no_preseleccionado_final"
+            },
+            "receptionClosed": { "id": 19, "status": "evaluacion_inicial" },
+            "demoB": { "id": 20, "status": "postulado" },
+            "filterApt": {
+                "id": 21,
+                "status": "preseleccionado_final",
+                "screening": "apto"
+            },
+            "filterNotApt": {
+                "id": 22,
+                "status": "evaluacion_inicial",
+                "screening": "no_apto"
+            },
+            "filterReviewed": {
+                "id": 23,
+                "status": "postulado",
+                "screening": "sin_datos",
+                "reviewed": "apto"
+            }
+        }
     }
 }

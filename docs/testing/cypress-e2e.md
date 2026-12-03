@@ -250,3 +250,115 @@ En la misma rama, E2E-18 y E2E-22 se desplazan hasta la carpeta antes de comprob
 El spec vigente es `cypress/e2e/e2e-25-reports.cy.js`. Verifica acceso de RR. HH. y Dirección, rechazo a roles ajenos, filtros, totales y aislamiento entre las dos organizaciones demo. En la práctica de macOS del 09/11/2026 se llamaba `e2e-20-reports.cy.js`. Las capturas y logs de ese corte conservan su nombre. E2E-20 sigue identificando el recorrido demo.
 
 Para incluir E2E-21 en la suite completa, habilita `EXPERIMENTAL_EVIDENCIAS=true` en el `.env.e2e` ignorado por Git del proyecto de pruebas. Consulta la [guía de entrega integrada](../entrega-final/ENTREGA_INTEGRADA.md) para comprobar el aislamiento antes de ejecutar la suite.
+
+## 14. Suites de El Castor (29/11/2026)
+
+Desde el cierre de la línea base de El Castor (`docs/DireccionProyectos/auditoria-adaptacion-mineria/CIERRE_LINEA_BASE.md`), `cypress.config.cjs` elige la suite con la variable `E2E_SUITE`. **Esta sección sustituye la indicación anterior de encender `EXPERIMENTAL_EVIDENCIAS` para incluir E2E-21 en la suite completa:** ahora esa combinación se rechaza.
+
+| Suite | Comando | Specs | Banderas exigidas en `.env.e2e` |
+|---|---|---|---|
+| `castor` (predeterminada) | `npm run cy:run` (sin Node en el host: `docker compose --profile e2e run --rm cypress`) | Todos los de `cypress/e2e/**/*.cy.js` **excepto** `e2e-21-evidencias-experimental.cy.js`. Incluye `e2e-30-experimental-desactivado.cy.js` | `EXPERIMENTAL_EVIDENCIAS=false` y `ML_SERVICE_ENABLED` ausente o `false` |
+| `experimental` | `npm run cy:run:experimental` (o `docker compose --profile e2e run --rm -e E2E_SUITE=experimental cypress`) | Solo `e2e-21-evidencias-experimental.cy.js` | `EXPERIMENTAL_EVIDENCIAS=true` |
+
+- **Nada se omite en silencio.** Al cargar la configuración, Cypress anuncia en la salida la suite elegida y los specs que excluye. E2E-21 no se borra ni se marca como omitido: pertenece a otra suite.
+- **Banderas incoherentes:** la configuración se niega a arrancar, con un mensaje explícito, en estos casos:
+  - la suite `castor` con ML-01 o ML-02 encendidos;
+  - la suite `experimental` con la bandera apagada;
+  - un valor desconocido de `E2E_SUITE`.
+- **E2E-30** comprueba en la aplicación real, con la bandera apagada, dos cosas:
+  - que ni el expediente (RR. HH. y Dirección) ni la sesión del evaluador ofrecen `open-evidence`;
+  - que las rutas `/postulaciones/{id}/evidencias` y `/historial` y el registro por POST responden 404. El POST lleva un token CSRF válido, con un control positivo.
+- **ML-01** se cubre en la suite predeterminada con el servicio apagado mediante E2E-15 (panel sin predicción).
+- **Ejecutar la suite experimental exige encender ML-02 en el entorno E2E.** En El Castor está fuera del alcance mientras no lo decida el equipo (ENC-04 de la auditoría).
+
+## 15. Administración de usuarios de El Castor: E2E-31 (Fase 2A, 30/11/2026)
+
+`cypress/e2e/e2e-31-administracion-usuarios.cy.js` forma parte de la suite `castor` (predeterminada). Usa la cuenta `admin` de `cypress/fixtures/users.json` (`admin@elcastor.test`, creada por `CastorDemoAdminSeeder` al final de `DatabaseSeeder`). También usa el bloque `users` de `cypress/fixtures/demo.json`: `hrA` (id 2), `hrOrgB` (id 7) y `admin` (id 17). Los identificadores anteriores no cambian.
+
+Comprueba en el navegador:
+
+- el menú y el listado del administrador: solo cuentas internas de su organización, con los roles heredados marcados;
+- el alta con validaciones y la corrección por teclado tras el error;
+- el reenvío y la protección frente al doble envío;
+- el acceso de la cuenta nueva con su rol;
+- la desactivación, que corta la sesión abierta y el acceso, y la reactivación;
+- la protección de la propia cuenta;
+- la denegación por URL y petición manual a RR. HH., a los roles heredados y al postulante;
+- el 404 entre organizaciones y el 403 a las funciones de reclutamiento.
+
+Los casos van encadenados sobre una sola restauración de la base. Detalle y resultados: `docs/DireccionProyectos/auditoria-adaptacion-mineria/FASE_2A_ADMINISTRACION_USUARIOS.md`.
+
+## 16. Cierre de pendientes de la Fase 2A: E2E-32 y responsive (30/11/2026)
+
+- **E2E-32** (`cypress/e2e/e2e-32-registro-tras-error.cy.js`, suite `castor`) cubre el defecto L-09 en el registro público. Recorre:
+  - correo ya registrado y error visible;
+  - formulario sin `inert`, con el correo enfocable por teclado y corregible;
+  - registro correcto sin recargar la página.
+
+  Durante el envío final comprueba que el botón está desactivado, que Enter no reenvía y que sale una sola petición.
+- **E2E-31** añade tres casos responsive, a 360, 768 y 1366 px. En el listado, el alta y la edición de cuentas comprueban:
+  - que el documento no es más ancho que la vista;
+  - que las acciones quedan dentro de ella;
+  - que la tabla está en una región etiquetada y enfocable.
+- **Capturas.** La ventana de Electron por defecto (1280 × 720) es más pequeña que una vista de 1366 × 900 o de 1280 × 800. Las capturas de fallo pueden mostrar barras de desplazamiento del ejecutor que no son de la página. Para medir el desbordamiento real, use `scrollWidth` frente a `clientWidth`, o agrande la ventana en `before:browser:launch`.
+
+Detalle: `docs/DireccionProyectos/auditoria-adaptacion-mineria/CIERRE_PENDIENTES_FASE_2A.md`.
+
+## 17. Versión minera de El Castor: suites, E2E-33 y E2E-34 (Fase 2B, 02/12/2026)
+
+Esta sección sustituye a la 14 en lo que la contradiga. Detalle y resultados: `docs/DireccionProyectos/auditoria-adaptacion-mineria/FASE_2B_FLUJO_RECLUTAMIENTO.md`.
+
+| Suite | Comando | Specs | Exige en `.env.e2e` |
+|---|---|---|---|
+| `castor` (predeterminada) | `npm run cy:run` | Todos, salvo E2E-21 (experimental) y los 13 del flujo heredado: E2E-02, 03, 04, 06, 07, 08, 09, 10, 13, 14, 15, 20 y 25 | Versión minera encendida: `CASTOR_FLUJO_MINERO` ausente o `true`. ML-01 y ML-02 apagados |
+| `heredada` | `npm run cy:run:heredada` | Regresión del código conservado: todos, salvo E2E-21, E2E-33 y E2E-34 | `CASTOR_FLUJO_MINERO=false` |
+| `experimental` | `npm run cy:run:experimental` | Solo E2E-21 | `EXPERIMENTAL_EVIDENCIAS=true` y `CASTOR_FLUJO_MINERO=false` |
+
+- **Specs compartidos.** Toman su rama según `Cypress.env('CASTOR_FLUJO_MINERO')`.
+- **Pendientes a la vista.** En `castor` quedan pendientes 7 casos de pantallas que no existen en la versión minera:
+  - E2E-16: requerimientos, ranking, auditoría y evaluaciones asignadas;
+  - E2E-17: panel ML-01;
+  - E2E-19: alerta de rechazo de requerimientos, en claro y en oscuro.
+
+  La suite `heredada` los ejecuta. Sus equivalentes mineros se ejecutan en `castor`: E2E-16 audita la tabla de postulaciones de una vacante minera y la de cuentas internas, y E2E-19 mide la alerta de error del flujo minero.
+- **Datos.** `CastorDemoFlowSeeder` solo se carga con la versión minera. Sus identificadores están en el bloque `mining` de `cypress/fixtures/demo.json`.
+- **Memoria del ejecutor.** Si el equipo anda justo de memoria, añada `-- --config numTestsKeptInMemory=0`. No cambia pruebas ni aserciones.
+- **Recorrido sobre desarrollo.** `cypress/recorrido/` queda fuera de toda suite. Se lanza a mano contra la aplicación de desarrollo; el comando está en el informe de la Fase 2B.
+
+## 18. Rediseño visual de El Castor: E2E-35 (02/12/2026)
+
+- **E2E-35** cubre la portada y el portal de la versión minera:
+  - un solo h1, las tres acciones con teclado y foco visible;
+  - convocatorias reales, el proceso en cuatro etapas y los requisitos;
+  - sin vídeo, Spline ni recursos de otros dominios;
+  - movimiento reducido y contraste en claro y oscuro;
+  - sin desbordamiento a 320, 360, 768 y 1366 px.
+
+  En modo heredado queda pendiente.
+- **Pendiente de decisión.** E2E-18, 22, 23, 24 y 29 prueban las decoraciones de la portada heredada, que la versión minera ya no monta. Pasan en la suite `heredada` y fallan en `castor`. Moverlas a `LEGACY_SPECS` requiere la decisión del equipo (`REDISENO_VISUAL_EL_CASTOR.md` §4).
+- **Capturas.** `cypress/recorrido/rediseno-capturas.cy.js` hace capturas de revisión fuera de toda suite.
+
+## 19. Lote funcional (02/12/2026): distribución de suites, E2E-36 y recorrido de producción
+
+Esta sección sustituye la nota «Pendiente de decisión» de la sección 18.
+
+- **Portada heredada.** Con la autorización del equipo, E2E-18, 22, 23, 24 y 29 están en `LEGACY_SPECS` (suite `heredada`). Prueban las escenas retiradas de la portada y del listado heredados. Sus comprobaciones generales están en E2E-35, en la suite `castor`:
+  - navegación y búsqueda con vuelta atrás;
+  - detalle y accesos a 320 px;
+  - foco y teclado;
+  - movimiento reducido;
+  - ilustración decorativa.
+- **E2E-36** (solo minero) recorre el lote en la aplicación real y con la cola:
+  1. Perfil y postulación con documento; un archivo inválido se rechaza.
+  2. El filtro «no apto» explicado, con descarga del documento, recálculo, revisión con justificación y evaluación igualmente posible.
+  3. El aviso a RR. HH. y el reporte exportado por postulante.
+  4. El bloqueo de ajenos: otro postulante (403), otra organización (404) y el administrador (403).
+  5. Las pantallas a 360, 768 y 1366 px.
+- **Datos.** El Castor es una organización propia (`el-castor`). El portal minero ofrece solo vacantes del flujo minero, así que E2E-05, 27 y 28 usan en modo minero las convocatorias de `CastorDemoFlowSeeder`. E2E-31 refleja que el administrador gestiona solo las cuentas de El Castor.
+- **Recorrido sobre producción local.** `cypress/recorrido/lote-funcional-produccion.cy.js`, fuera de las suites. Se ejecuta contra `docker-compose.prod.yml` con la contraseña demo propia en `CYPRESS_DEMO_PASSWORD`:
+
+  ```
+  docker compose --profile e2e run --rm -e CYPRESS_baseUrl=http://host.docker.internal:8280 -e CYPRESS_DEMO_PASSWORD cypress --spec cypress/recorrido/lote-funcional-produccion.cy.js --config "specPattern=cypress/recorrido/**/*.cy.js"
+  ```
+
+  Su paso 4 cierra la recepción de una vacante demo: para repetirlo hay que volver a sembrar la base.

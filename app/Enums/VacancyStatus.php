@@ -10,6 +10,8 @@ enum VacancyStatus: string
 
     case Draft = 'borrador';
     case Published = 'publicada';
+    // Fase 2B (R-06): no new applications; the evaluation of those who applied goes on.
+    case ReceptionClosed = 'recepcion_cerrada';
     case Closed = 'cerrada';
 
     /**
@@ -19,8 +21,8 @@ enum VacancyStatus: string
     {
         return match ($this) {
             self::Draft => [self::Published],
-            self::Published => [self::Closed],
-            self::Closed => [],
+            self::Published => [self::Closed, self::ReceptionClosed],
+            self::ReceptionClosed, self::Closed => [],
         };
     }
 
@@ -34,6 +36,7 @@ enum VacancyStatus: string
         return match ($this) {
             self::Draft => 'Borrador',
             self::Published => 'Publicada',
+            self::ReceptionClosed => 'Recepción cerrada',
             self::Closed => 'Cerrada',
         };
     }
@@ -43,6 +46,7 @@ enum VacancyStatus: string
         return match ($this) {
             self::Draft => 'neutral',
             self::Published => 'success',
+            self::ReceptionClosed => 'info',
             self::Closed => 'warning',
         };
     }

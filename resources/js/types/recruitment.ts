@@ -97,6 +97,8 @@ export type JobApplication = {
     id: number;
     code: string;
     status: Presented;
+    /** Fase 2B: flujo heredado o flujo minero. */
+    flow: Presented<'heredado' | 'minero'>;
     applied_at: string;
     stage_changed_at: string | null;
     vacancy?: {
@@ -165,6 +167,10 @@ export type Vacancy = {
     id: number;
     code: string;
     title: string;
+    /** Fase 2B (R-05, R-07): área de la vacante (en las heredadas, la de su requerimiento). */
+    area: string | null;
+    /** Fase 2B: creada directamente por RR. HH. (versión minera), sin requerimiento. */
+    is_direct: boolean;
     summary: string;
     location: string;
     contract_type: Presented;
@@ -176,6 +182,8 @@ export type Vacancy = {
     status: Presented;
     published_at: string | null;
     closed_at: string | null;
+    /** Fase 2B (R-06): cierre de la recepción de postulaciones. */
+    reception_closed_at: string | null;
     closure_type: Presented | null;
     closure_notes: string | null;
     accepts_applications: boolean;
@@ -191,6 +199,8 @@ export type Vacancy = {
     profile?: JobProfile | null;
     criteria?: Criterion[];
     applications_count?: number;
+    /** Lote funcional (R-18): criterios mínimos de filtro de la convocatoria. */
+    filter?: VacancyFilter;
 };
 
 /** Lo que exige cualquier postulación, tomado de las reglas de validación del servidor. */
@@ -208,6 +218,8 @@ export type JobCriteria = {
     organizacion: number | null;
     ubicacion: string | null;
     contrato: string | null;
+    /** Fase 2B (R-07). */
+    area: string | null;
 };
 
 /** Opciones de los filtros: solo valores presentes en convocatorias publicadas. */
@@ -215,4 +227,93 @@ export type JobFilterOptions = {
     organizaciones: { value: string; label: string }[];
     ubicaciones: { value: string; label: string }[];
     contratos: { value: string; label: string }[];
+    /** Fase 2B (R-07). */
+    areas: { value: string; label: string }[];
+};
+
+/** Fase 2B (R-20, R-21): evaluación inicial y decisión de preselección del flujo minero. */
+export type MiningFlowState = {
+    criteria: {
+        id: number;
+        name: string;
+        min_score: number;
+        max_score: number;
+    }[];
+    evaluation: {
+        evaluator: string;
+        completed_at: string;
+        observations: string | null;
+        scores: {
+            criterion: string;
+            score: number;
+            max_score: number;
+            comment: string | null;
+        }[];
+    } | null;
+    decision: {
+        status: Presented;
+        author: string;
+        justification: string | null;
+        created_at: string;
+    } | null;
+    decisionOptions: Presented[];
+    can: { start: boolean; record: boolean; decide: boolean };
+};
+
+/** Lote funcional (R-18): criterios mínimos de filtro de una vacante. */
+export type VacancyFilter = {
+    criteria: {
+        education_min: string | null;
+        experience_min_years: number | null;
+        required_documents: string[];
+    } | null;
+    description: string[];
+    required_documents: Presented[];
+    version: number;
+};
+
+/** Lote funcional (R-18, R-19): explicación de un criterio del filtro. */
+export type ScreeningDetail = {
+    key: string;
+    label: string;
+    expected: string;
+    actual: string;
+    outcome: 'cumple' | 'no_cumple' | 'sin_informacion';
+};
+
+/** Lote funcional (R-18, R-19): filtro de una postulación, solo para RR. HH. */
+export type ScreeningState = {
+    criteria: string[];
+    current: {
+        id: number;
+        result: Presented;
+        computed: Presented;
+        reviewed: boolean;
+        details: ScreeningDetail[];
+        criteria_version: number;
+        origin: string;
+        computed_by: string | null;
+        created_at: string;
+    } | null;
+    history: {
+        kind: 'resultado' | 'revision';
+        id: string;
+        result: Presented;
+        previous?: Presented;
+        detail: string;
+        by: string | null;
+        created_at: string;
+    }[];
+    reviewOptions: Presented[];
+    can: { recalculate: boolean; review: boolean };
+};
+
+/** Lote funcional (R-15, R-16): documento adjunto a una postulación. */
+export type ApplicationDocumentItem = {
+    id: number;
+    type: Presented;
+    name: string;
+    size_kb: number;
+    created_at: string;
+    download_url: string;
 };

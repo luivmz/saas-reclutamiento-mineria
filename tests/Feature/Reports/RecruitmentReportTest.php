@@ -114,7 +114,8 @@ class RecruitmentReportTest extends TestCase
                 ->assertInertia(fn (AssertableInertia $page) => $page
                     ->component('reports/index')
                     ->has('indicators')
-                    ->has('by_status', count(ApplicationStatus::cases()))
+                    // Fase 2B: the states of the flow in use (here the inherited one), plus any state with records.
+                    ->has('by_status', count(ApplicationStatus::listed([])))
                     ->has('by_week')
                     ->has('by_vacancy')
                     ->where('filters.desde', '2026-08-12')

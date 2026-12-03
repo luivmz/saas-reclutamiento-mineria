@@ -20,6 +20,8 @@ class ApplicationResource extends JsonResource
             'id' => $this->id,
             'code' => $this->trackingCode(),
             'status' => $this->status->present(),
+            // Fase 2B: inherited applications keep their states; the file says which flow each one follows.
+            'flow' => $this->flujo->present(),
             'applied_at' => $this->applied_at->toIso8601String(),
             'stage_changed_at' => $this->stage_changed_at?->toIso8601String(),
             'vacancy' => $this->whenLoaded('vacancy', fn () => [

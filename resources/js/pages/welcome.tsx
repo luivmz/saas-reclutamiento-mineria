@@ -11,6 +11,7 @@ import {
     Signature,
     type LucideIcon,
 } from 'lucide-react';
+import CastorWelcome from '@/components/castor/castor-welcome';
 import { loadApplicationScene } from '@/components/experience-3d/application-scene-loader';
 import {
     SCHOOL_MEDIA,
@@ -23,7 +24,7 @@ import { Reveal } from '@/components/reveal';
 import { Button } from '@/components/ui/button';
 import { dashboard, login, register } from '@/routes';
 import { index as jobsIndex } from '@/routes/jobs';
-import type { ApplicationRequirements as Requirements } from '@/types';
+import type { ApplicationRequirements as Requirements, Vacancy } from '@/types';
 
 type RecordEntry = {
     icon: LucideIcon;
@@ -144,7 +145,29 @@ const limits = [
     'No permite borrar ni reescribir el registro de auditoría.',
 ];
 
-export default function Welcome({
+/**
+ * Rediseño de El Castor: la versión minera tiene su propia portada
+ * (`components/castor/castor-welcome.tsx`). La portada heredada, con sus
+ * escenas, se conserva para el modo heredado y su regresión.
+ */
+export default function Welcome(props: {
+    convocatoriasAbiertas: number;
+    convocatorias: Vacancy[];
+    requisitos: Requirements;
+}) {
+    const { flujoMinero } = usePage().props;
+
+    return flujoMinero ? (
+        <CastorWelcome {...props} />
+    ) : (
+        <LegacyWelcome
+            convocatoriasAbiertas={props.convocatoriasAbiertas}
+            requisitos={props.requisitos}
+        />
+    );
+}
+
+function LegacyWelcome({
     convocatoriasAbiertas,
     requisitos,
 }: {

@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { CheckCircle2, FileStack, FileText, Lock, UserX } from 'lucide-react';
 import ApplicationStageController from '@/actions/App/Http/Controllers/Applications/ApplicationStageController';
 import VacancyApplicationController from '@/actions/App/Http/Controllers/Applications/VacancyApplicationController';
@@ -18,17 +18,31 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime, formatFileSize } from '@/lib/format';
+import { InitialEvaluationPanel } from '@/components/applications/initial-evaluation-panel';
 import { AssessmentPanel } from '@/components/assessments/assessment-panel';
 import type { SchedulingOptions } from '@/components/assessments/assessment-panel';
 import type {
     AssessmentSummary,
     JobApplication,
+    ApplicationDocumentItem,
+    MiningFlowState,
+    ScreeningState,
     Presented,
     StatusHistoryEntry,
 } from '@/types';
+import {
+    ApplicationDocuments,
+    ScreeningPanel,
+} from '@/components/applications/screening-panel';
 
 type Props = {
     application: JobApplication;
+    /** Fase 2B: flujo minero; null en las postulaciones heredadas. */
+    miningFlow: MiningFlowState | null;
+    /** Lote funcional (R-18, R-19): filtro de requisitos mínimos; null fuera del flujo minero. */
+    screening: ScreeningState | null;
+    /** Lote funcional (R-15, R-16): documentos adjuntos, además del CV. */
+    documents: ApplicationDocumentItem[];
     history: StatusHistoryEntry[];
     stageOptions: Presented[];
     assessments: {
@@ -46,13 +60,23 @@ type Props = {
 
 export default function ApplicationShow({
     application,
+    miningFlow,
+    screening,
+    documents,
     history,
     stageOptions,
     assessments,
     scheduling,
     can,
 }: Props) {
+    const { flujoMinero } = usePage().props;
     const profile = application.candidate?.profile;
+    // Fase 2B: en la versión minera, una postulación heredada se conserva como
+    // historial; no se reinterpreta en el flujo nuevo.
+    const inheritedInMining =
+        flujoMinero && application.flow.value === 'heredado';
+    const hasLegacyAssessments =
+        assessments.evaluations.length > 0 || assessments.interviews.length > 0;
     const canShortlist = stageOptions.some(
         (option) => option.value === 'preseleccionado',
     );
@@ -75,6 +99,9 @@ export default function ApplicationShow({
                                 {application.code}
                             </span>
                             <StatusBadge status={application.status} />
+                            {inheritedInMining && (
+                                <StatusBadge status={application.flow} />
+                            )}
                         </>
                     }
                     title={application.candidate?.name ?? 'Candidato'}
@@ -128,11 +155,22 @@ export default function ApplicationShow({
 
                 <WorkflowAlert />
 
+                {inheritedInMining && (
+                    <p
+                        className="bg-surface text-muted-foreground rounded-lg border px-4 py-3 text-sm leading-relaxed"
+                        data-cy="inherited-application-notice"
+                    >
+                        Esta postulación pertenece al flujo heredado. Se
+                        conserva con su historial, sus evaluaciones y sus
+                        autores, pero no se modifica en la versión minera.
+                    </p>
+                )}
+
                 <div className="grid min-w-0 gap-6 lg:grid-cols-3">
                     <div className="min-w-0 space-y-6 lg:col-span-2">
                         <Section
                             title="Datos del candidato"
-                            description="Expediente de la postulación (RF-12)."
+                            description="Expediente de la postulación."
                         >
                             <div className="space-y-6">
                                 <DetailList
@@ -230,7 +268,29 @@ export default function ApplicationShow({
                             </div>
                         </Section>
 
-                        {can.changeStage ? (
+                        {miningFlow && (
+                            <Section
+                                title="Documentos adjuntos"
+                                description="Documentos que el postulante adjuntó a esta postulación, además del CV."
+                                data-cy="application-documents-panel"
+                            >
+                                <ApplicationDocuments documents={documents} />
+                            </Section>
+                        )}
+
+                        {screening && (
+                            <ScreeningPanel
+                                applicationId={application.id}
+                                screening={screening}
+                            />
+                        )}
+
+                        {miningFlow ? (
+                            <InitialEvaluationPanel
+                                applicationId={application.id}
+                                flow={miningFlow}
+                            />
+                        ) : can.changeStage ? (
                             <Section
                                 title="Seguimiento de la postulación"
                                 description="Cada cambio queda registrado y se notifica al candidato (RF-13 a RF-15)."
@@ -384,16 +444,18 @@ export default function ApplicationShow({
                             </p>
                         )}
 
-                        <AssessmentPanel
-                            applicationId={application.id}
-                            evaluations={assessments.evaluations}
-                            interviews={assessments.interviews}
-                            scheduling={scheduling}
-                            can={{
-                                scheduleEvaluation: can.scheduleEvaluation,
-                                scheduleInterview: can.scheduleInterview,
-                            }}
-                        />
+                        {(!flujoMinero || hasLegacyAssessments) && (
+                            <AssessmentPanel
+                                applicationId={application.id}
+                                evaluations={assessments.evaluations}
+                                interviews={assessments.interviews}
+                                scheduling={scheduling}
+                                can={{
+                                    scheduleEvaluation: can.scheduleEvaluation,
+                                    scheduleInterview: can.scheduleInterview,
+                                }}
+                            />
+                        )}
                     </div>
 
                     <Section

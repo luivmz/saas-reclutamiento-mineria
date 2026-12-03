@@ -100,11 +100,13 @@ export default function VacanciesIndex({
                                 cell: (row) => row.title,
                             },
                             {
-                                key: 'job-request',
-                                header: 'Requerimiento',
-                                className:
-                                    'text-muted-foreground font-mono text-xs',
-                                cell: (row) => row.job_request?.code ?? '—',
+                                // Fase 2B: el área de la vacante. Las heredadas conservan la de su
+                                // requerimiento; las directas no tienen requerimiento.
+                                key: 'area',
+                                header: 'Área',
+                                className: 'text-muted-foreground',
+                                cell: (row) =>
+                                    row.area ?? row.job_request?.area ?? '—',
                             },
                             {
                                 key: 'positions',

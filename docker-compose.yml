@@ -1,11 +1,14 @@
-name: reclutamiento
+# El Castor: proyecto, imagen, volúmenes, red, bases y puertos propios, distintos del proyecto Andino
+# (`reclutamiento`), para que ambos convivan en el mismo Docker sin compartir contenedores ni datos.
+# Ver docs/DireccionProyectos/auditoria-adaptacion-mineria/FASE_1_ENTORNO_Y_LINEA_BASE.md.
+name: castor-reclutamiento
 
 # Shared definition of the PHP containers (app, queue and their E2E counterparts). See docs/docker.md.
 x-php: &php
   build:
     context: .
     dockerfile: docker/php/Dockerfile
-  image: reclutamiento-php:dev
+  image: castor-reclutamiento-php:dev
   restart: unless-stopped
   volumes:
     - .:/var/www/html
@@ -36,8 +39,9 @@ services:
     <<: *php
     entrypoint: ["sh", "/var/www/html/docker/php/entrypoint.sh"]
     command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    # Loopback by default. APP_PORT may include the address (127.0.0.1:PORT), as in the HTTPS guide of docs/docker.md.
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "${APP_PORT:-127.0.0.1:8180}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,17 +61,17 @@ services:
     image: postgres:17.11-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-reclutamiento}
-      POSTGRES_USER: ${DB_USERNAME:-reclutamiento}
+      POSTGRES_DB: ${DB_DATABASE:-castor_reclutamiento}
+      POSTGRES_USER: ${DB_USERNAME:-castor}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
     # Loopback only: reachable from this PC (DB tools), not from the network.
     ports:
-      - "127.0.0.1:${FORWARD_DB_PORT:-5432}:5432"
+      - "127.0.0.1:${FORWARD_DB_PORT:-55432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-reclutamiento} -d ${DB_DATABASE:-reclutamiento}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-castor} -d ${DB_DATABASE:-castor_reclutamiento}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -76,7 +80,7 @@ services:
     image: redis:7.4.11-alpine
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${FORWARD_REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${FORWARD_REDIS_PORT:-56379}:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -85,7 +89,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # --- E2E profile: isolated app (APP_ENV=e2e loads .env.e2e: database reclutamiento_e2e, Redis DB 2/3) ---
+  # --- E2E profile: isolated app (APP_ENV=e2e loads .env.e2e: database castor_reclutamiento_e2e, Redis DB 2/3) ---
   app-e2e:
     <<: *php
     profiles: ["e2e"]
@@ -94,7 +98,7 @@ services:
     environment:
       APP_ENV: e2e
     ports:
-      - "127.0.0.1:${E2E_APP_PORT:-8001}:8000"
+      - "127.0.0.1:${E2E_APP_PORT:-8181}:8000"
     depends_on:
       # Waits for app, which installs the shared vendor/ and node_modules/ volumes and builds the assets.
       app:

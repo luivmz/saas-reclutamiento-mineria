@@ -8,7 +8,7 @@ import ErrorLayout from '@/layouts/error-layout';
 import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'SaaS Reclutamiento';
+const appName = import.meta.env.VITE_APP_NAME || 'El Castor';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -36,7 +36,7 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#2f6b7d',
+        color: '#c47a2c',
     },
 });
 

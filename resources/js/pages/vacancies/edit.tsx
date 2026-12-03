@@ -12,14 +12,24 @@ type Props = {
     vacancy: Vacancy;
     contractTypes: Presented[];
     stages: Presented[];
+    educationLevels: { value: string; label: string }[];
+    documentTypes: Presented[];
     requiredWeightTotal: number | null;
+    /** Fase 2B: versión minera. */
+    mining: boolean;
+    /** Fase 2B: con la vacante publicada, solo estos campos; null = todos. */
+    editableFields: string[] | null;
 };
 
 export default function EditVacancy({
     vacancy,
     contractTypes,
     stages,
+    educationLevels,
+    documentTypes,
     requiredWeightTotal,
+    mining,
+    editableFields,
 }: Props) {
     return (
         <>
@@ -31,8 +41,16 @@ export default function EditVacancy({
                             {vacancy.code}
                         </span>
                     }
-                    title="Configurar vacante"
-                    description={`Requerimiento ${vacancy.job_request?.code ?? '—'}, área ${vacancy.job_request?.area ?? '—'}.`}
+                    title={
+                        editableFields !== null
+                            ? 'Editar vacante publicada'
+                            : 'Configurar vacante'
+                    }
+                    description={
+                        mining
+                            ? `Área ${vacancy.area ?? '—'}. ${vacancy.status.label}.`
+                            : `Requerimiento ${vacancy.job_request?.code ?? '—'}, área ${vacancy.job_request?.area ?? '—'}.`
+                    }
                 />
                 <WorkflowAlert />
                 <VacancyForm
@@ -42,6 +60,10 @@ export default function EditVacancy({
                     contractTypes={contractTypes}
                     stages={stages}
                     requiredWeightTotal={requiredWeightTotal}
+                    mining={mining}
+                    educationLevels={educationLevels}
+                    documentTypes={documentTypes}
+                    editableFields={editableFields}
                 />
             </PageContainer>
         </>

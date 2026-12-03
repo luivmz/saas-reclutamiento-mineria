@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Candidates;
 
+use App\Enums\ApplicationDocumentType;
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\ScreeningPresenter;
+use App\Http\Requests\Applications\DocumentRules;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Models\ApplicationStageHistory;
@@ -29,14 +32,24 @@ class CandidateApplicationController extends Controller
         ]);
     }
 
-    public function show(Application $application): Response
+    public function show(Application $application, ScreeningPresenter $presenter): Response
     {
         Gate::authorize('view', $application);
 
         $application->load([...$this->vacancyRelations(), 'stageHistories', 'evaluations', 'interviews']);
 
+        // Lote funcional (R-15, R-16): own documents and whether more may be attached. The filter result (R-18) is
+        // internal to RR. HH. and is never sent to the candidate.
+        $canAttach = Gate::allows('attachDocument', $application);
+
         return Inertia::render('candidate/applications/show', [
             'application' => new ApplicationResource($application),
+            'documents' => $presenter->documents($application),
+            'documentUpload' => $canAttach ? [
+                'types' => array_map(fn (ApplicationDocumentType $type) => $type->present(), ApplicationDocumentType::cases()),
+                'formats' => 'PDF, JPG o PNG',
+                'maxSize' => DocumentRules::limitText(),
+            ] : null,
             'timeline' => $application->stageHistories->sortBy('id')->values()->map(fn (ApplicationStageHistory $history) => [
                 'id' => $history->id,
                 'to' => $history->to_status->present(),

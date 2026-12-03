@@ -1,0 +1,14 @@
+# Bloque de El Castor para el Caddy del servidor (que ya atiende 80 y 443 para otros sitios). Se AÑADE al Caddyfile
+# existente sin tocar los demás bloques; después: caddy validate y recarga en caliente (systemctl reload caddy).
+elcastor.servipro.net.pe {
+	encode zstd gzip
+	# Documentos de la postulación (8 × 5 MB).
+	request_body {
+		max_size 48MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8180
+}

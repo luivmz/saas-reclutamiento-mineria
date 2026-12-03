@@ -10,5 +10,9 @@
     "candidateRankingSecond": "postulante5@correo.test",
     "candidateNew": "postulante.nuevo@correo.test",
     "hrOrgB": "rrhh@demob.test",
-    "approverOrgB": "direccion@demob.test"
+    "approverOrgB": "direccion@demob.test",
+    "admin": "admin@elcastor.test",
+    "hrCastor": "rrhh@elcastor.test",
+    "candidateMinero1": "postulante.minero1@correo.test",
+    "candidateMinero2": "postulante.minero2@correo.test"
 }

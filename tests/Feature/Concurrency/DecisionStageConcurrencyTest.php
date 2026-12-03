@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\BuildsRankingScenario;
+use Tests\Concerns\UsesIsolatedTestDatabase;
+use Tests\Support\IsolatedTestDatabase;
 use Tests\TestCase;
 
 /**
@@ -46,16 +48,16 @@ use Tests\TestCase;
  * terminates the backends they leave behind.
  *
  * Fixtures are committed so the workers can see them: this class does not use RefreshDatabase. It works only on
- * the isolated test database and leaves it freshly migrated.
+ * the isolated test database (Tests\Support\IsolatedTestDatabase), verified before any destructive operation, and
+ * leaves it freshly migrated. tearDown() only cleans up destructively once that verification has passed.
  */
 #[Group('seg02')]
 class DecisionStageConcurrencyTest extends TestCase
 {
     use BuildsRankingScenario;
+    use UsesIsolatedTestDatabase;
 
     private const WORKER = __DIR__.'/Support/seg02-worker.php';
-
-    private const TEST_DATABASE = 'reclutamiento_testing';
 
     private const EXPECTED_REJECTIONS = [BusinessRuleException::class, InvalidStateTransition::class];
 
@@ -103,9 +105,7 @@ class DecisionStageConcurrencyTest extends TestCase
     {
         parent::setUp();
 
-        $this->assertSame(self::TEST_DATABASE, DB::connection()->getDatabaseName(), 'ENTORNO: la conexión no apunta a la base de pruebas aislada.');
-        $this->server = $this->serverOf(DB::connection());
-        $this->assertSame(self::TEST_DATABASE, $this->server['database'], 'ENTORNO: la base efectiva no es la de pruebas.');
+        $this->server = $this->verifyIsolatedTestDatabase();
 
         Artisan::call('migrate:fresh', ['--force' => true]);
 
@@ -133,13 +133,18 @@ class DecisionStageConcurrencyTest extends TestCase
             DB::purge('seg02_barrier');
         }
 
-        $this->terminateLeftoverBackends();
+        // PHPUnit runs tearDown() even when setUp() failed: never clean up destructively an unverified database.
+        if ($this->isolatedDatabaseVerified()) {
+            $this->terminateLeftoverBackends();
+        }
 
         if (! $this->reported && $this->timeline !== []) {
             $this->report('ejecución interrumpida');
         }
 
-        Artisan::call('migrate:fresh', ['--force' => true]);
+        if ($this->isolatedDatabaseVerified()) {
+            Artisan::call('migrate:fresh', ['--force' => true]);
+        }
 
         parent::tearDown();
     }
@@ -456,7 +461,7 @@ class DecisionStageConcurrencyTest extends TestCase
             $row = $this->activityOf($label);
 
             if ($row?->wait_event_type === 'Lock' && in_array($barrierPid, $this->pids($row->blockers), true)) {
-                $this->assertSame(self::TEST_DATABASE, $row->datname, "ENTORNO: el backend de {$label} no está conectado a la base de pruebas.");
+                $this->assertSame(IsolatedTestDatabase::NAME, $row->datname, "ENTORNO: el backend de {$label} no está conectado a la base de pruebas.");
 
                 foreach ($waitsIn as $fragment) {
                     $this->assertStringContainsString($fragment, (string) $row->query, "ORQUESTACIÓN: {$label} espera la barrera en una sentencia inesperada.");
@@ -511,10 +516,7 @@ class DecisionStageConcurrencyTest extends TestCase
     {
         $process = Process::path(base_path())
             ->env([
-                'APP_ENV' => 'testing',
-                'DB_CONNECTION' => 'pgsql',
-                'DB_DATABASE' => self::TEST_DATABASE,
-                'DB_URL' => '',
+                ...$this->isolatedWorkerEnvironment($this->server),
                 'CACHE_STORE' => 'array',
                 'QUEUE_CONNECTION' => 'sync',
                 'SESSION_DRIVER' => 'array',

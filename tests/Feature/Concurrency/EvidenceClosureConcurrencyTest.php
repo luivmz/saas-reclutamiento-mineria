@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\BuildsRankingScenario;
+use Tests\Concerns\UsesIsolatedTestDatabase;
 use Tests\TestCase;
 
 /**
@@ -43,17 +44,17 @@ use Tests\TestCase;
  *  - Closure held, write arrives (control): the barrier is an ACCESS EXCLUSIVE lock on selection_decisions, which the
  *    closure reads after locking the vacancy. The evidence writes never read that table.
  *
- * Fixtures are committed so the workers can see them: no RefreshDatabase. Only the isolated test database is used,
- * and it is left freshly migrated.
+ * Fixtures are committed so the workers can see them: no RefreshDatabase. Only the isolated test database is used
+ * (Tests\Support\IsolatedTestDatabase), verified before any destructive operation, and it is left freshly migrated.
+ * tearDown() only cleans up destructively once that verification has passed.
  */
 #[Group('app-m01')]
 class EvidenceClosureConcurrencyTest extends TestCase
 {
     use BuildsRankingScenario;
+    use UsesIsolatedTestDatabase;
 
     private const WORKER = __DIR__.'/Support/evidence-worker.php';
-
-    private const TEST_DATABASE = 'reclutamiento_testing';
 
     private const EXPECTED_REJECTIONS = [BusinessRuleException::class, AuthorizationException::class];
 
@@ -87,8 +88,7 @@ class EvidenceClosureConcurrencyTest extends TestCase
         parent::setUp();
 
         config()->set('experimental.evidencias', true);
-        $this->assertSame(self::TEST_DATABASE, DB::connection()->getDatabaseName(), 'ENTORNO: la conexión no apunta a la base de pruebas aislada.');
-        $this->server = $this->serverOf(DB::connection());
+        $this->server = $this->verifyIsolatedTestDatabase();
         Artisan::call('migrate:fresh', ['--force' => true]);
 
         $this->run = Str::lower(Str::random(6));
@@ -125,11 +125,14 @@ class EvidenceClosureConcurrencyTest extends TestCase
             DB::purge('evd01_barrier');
         }
 
-        foreach ($this->backends() as $pid) {
-            DB::select('select pg_terminate_backend(?)', [$pid]);
-        }
+        // PHPUnit runs tearDown() even when setUp() failed: never clean up destructively an unverified database.
+        if ($this->isolatedDatabaseVerified()) {
+            foreach ($this->backends() as $pid) {
+                DB::select('select pg_terminate_backend(?)', [$pid]);
+            }
 
-        Artisan::call('migrate:fresh', ['--force' => true]);
+            Artisan::call('migrate:fresh', ['--force' => true]);
+        }
 
         parent::tearDown();
     }
@@ -335,7 +338,7 @@ class EvidenceClosureConcurrencyTest extends TestCase
     {
         $process = Process::path(base_path())
             ->env([
-                'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => self::TEST_DATABASE, 'DB_URL' => '',
+                ...$this->isolatedWorkerEnvironment($this->server),
                 'CACHE_STORE' => 'array', 'QUEUE_CONNECTION' => 'sync', 'SESSION_DRIVER' => 'array', 'MAIL_MAILER' => 'array',
                 'BROADCAST_CONNECTION' => 'null', 'E2E_ENABLED' => 'false', 'EXPERIMENTAL_EVIDENCIAS' => 'true',
             ])

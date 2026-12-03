@@ -19,7 +19,7 @@ class BrandIconsTest extends TestCase
         $svg = (string) file_get_contents(public_path('favicon.svg'));
 
         $this->assertStringNotContainsStringIgnoringCase('#FF2D20', $svg);
-        $this->assertStringContainsString('<title>SaaS Reclutamiento</title>', $svg);
+        $this->assertStringContainsString('<title>El Castor</title>', $svg);
         $this->assertStringContainsString('prefers-color-scheme: dark', $svg);
     }
 

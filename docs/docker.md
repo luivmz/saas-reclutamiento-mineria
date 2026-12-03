@@ -1,5 +1,14 @@
 # Docker y portabilidad
 
+> **El Castor (29/11/2026).** En este repositorio el entorno está aislado del proyecto Andino. Valores por defecto:
+>
+> - Proyecto Compose: `castor-reclutamiento`.
+> - Imagen: `castor-reclutamiento-php:dev`.
+> - Bases: `castor_reclutamiento`, `castor_reclutamiento_testing` y `castor_reclutamiento_e2e`.
+> - Puertos, todos en 127.0.0.1: app 8180, E2E 8181, PostgreSQL 55432 y Redis 56379.
+>
+> Donde esta guía dice `reclutamiento`, 8000, 8001, 5432 o 6379, se refiere a la configuración heredada de Andino. No uses `http://localhost:8000`: en este equipo ese puerto lo ocupa Andino. Arranque, parada y detalles: [`FASE_1_ENTORNO_Y_LINEA_BASE.md`](DireccionProyectos/auditoria-adaptacion-mineria/FASE_1_ENTORNO_Y_LINEA_BASE.md).
+
 El proyecto se ejecuta completo con Docker Compose. No necesita XAMPP, Apache, MySQL, PHP, Composer, PostgreSQL ni Redis instalados en la PC.
 
 ## 1. Arquitectura de contenedores

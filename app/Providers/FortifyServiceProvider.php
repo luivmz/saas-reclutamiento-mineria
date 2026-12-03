@@ -4,19 +4,23 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasskeyLoginResponse;
 use App\Http\Responses\RegisterResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Http\Support\ConvocatoriaDeRetorno;
 use App\Http\Support\RequisitosPostulacion;
+use App\Models\User;
 use App\Models\Vacancy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
@@ -24,6 +28,7 @@ use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseCo
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
+use Laravel\Passkeys\Passkeys;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -56,6 +61,35 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        $this->configureAuthentication();
+    }
+
+    /**
+     * Fase 2A: a deactivated account cannot sign in by any route. The password check is Fortify's default one (same
+     * provider, same rehash); only a correct password reveals that the account is deactivated, so the message does not
+     * help to guess which accounts exist. Fortify runs this callback before the two-factor challenge as well.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $provider = Auth::guard(config('fortify.guard'))->getProvider();
+            $credentials = $request->only(Fortify::username(), 'password');
+            $user = $provider->retrieveByCredentials($credentials);
+
+            if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
+                return null;
+            }
+
+            if (! $user->isActive()) {
+                throw ValidationException::withMessages([Fortify::username() => EnsureAccountIsActive::MESSAGE]);
+            }
+
+            $provider->rehashPasswordIfRequired($user, $credentials);
+
+            return $user;
+        });
+
+        Passkeys::authorizeLoginUsing(fn (Request $request, mixed $user): bool => $user instanceof User && $user->isActive());
     }
 
     /**
@@ -115,7 +149,10 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            // R-08: el umbral no está aprobado en el informe (D-06); se configura en config/castor.php (5 por minuto
+            // por omisión, por correo y dirección IP).
+            return Limit::perMinutes((int) config('castor.login.decay_minutes'), (int) config('castor.login.max_attempts'))
+                ->by($throttleKey);
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

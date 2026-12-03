@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import ApplicationController from '@/actions/App/Http/Controllers/Applications/ApplicationController';
 import VacancyApplicationController from '@/actions/App/Http/Controllers/Applications/VacancyApplicationController';
@@ -18,6 +18,8 @@ type Props = {
     applications: Paginated<JobApplication>;
     statuses: (Presented & { count: number })[];
     filters: { estado: string | null };
+    /** Lote funcional (R-18, R-19): resultado vigente del filtro, solo RR. HH. */
+    screenings?: Record<number, Presented & { reviewed: 'si' | 'no' }>;
 };
 
 export default function VacancyApplications({
@@ -25,7 +27,9 @@ export default function VacancyApplications({
     applications,
     statuses,
     filters,
+    screenings = {},
 }: Props) {
+    const { flujoMinero } = usePage().props;
     const filter = (estado: string | null) =>
         router.get(
             VacancyApplicationController.url(vacancy.id, {
@@ -49,7 +53,7 @@ export default function VacancyApplications({
                         </>
                     }
                     title={`Postulaciones: ${vacancy.title}`}
-                    description="Consulte y revise las postulaciones recibidas (RF-12)."
+                    description="Consulte y revise las postulaciones recibidas."
                     actions={
                         <Button variant="outline" asChild>
                             <Link href={VacancyController.show(vacancy.id)}>
@@ -97,7 +101,17 @@ export default function VacancyApplications({
                                 key: 'code',
                                 header: 'Código',
                                 className: 'font-mono text-xs',
-                                cell: (row) => row.code,
+                                // Fase 2B (responsive): la acción principal también está en la primera
+                                // columna, visible sin desplazar la tabla en pantallas medianas.
+                                cell: (row) => (
+                                    <Link
+                                        href={ApplicationController(row.id)}
+                                        className="font-medium hover:underline"
+                                        data-cy="application-code-link"
+                                    >
+                                        {row.code}
+                                    </Link>
+                                ),
                             },
                             {
                                 key: 'candidate',
@@ -140,11 +154,60 @@ export default function VacancyApplications({
                                     'text-muted-foreground whitespace-nowrap',
                                 cell: (row) => formatDate(row.applied_at),
                             },
+                            ...(flujoMinero
+                                ? [
+                                      {
+                                          key: 'screening',
+                                          header: 'Filtro',
+                                          cell: (row: JobApplication) => {
+                                              const screening =
+                                                  screenings[row.id];
+
+                                              return screening ? (
+                                                  <span
+                                                      className="flex flex-wrap items-center gap-1"
+                                                      data-cy="application-screening"
+                                                      data-result={
+                                                          screening.value
+                                                      }
+                                                  >
+                                                      <StatusBadge
+                                                          status={screening}
+                                                      />
+                                                      {screening.reviewed ===
+                                                          'si' && (
+                                                          <span className="text-muted-foreground text-xs">
+                                                              revisado
+                                                          </span>
+                                                      )}
+                                                  </span>
+                                              ) : (
+                                                  <span className="text-muted-foreground text-xs">
+                                                      Sin filtro
+                                                  </span>
+                                              );
+                                          },
+                                      },
+                                  ]
+                                : []),
                             {
                                 key: 'status',
                                 header: 'Etapa',
                                 cell: (row) => (
-                                    <StatusBadge status={row.status} />
+                                    <span className="flex flex-wrap items-center gap-1.5">
+                                        <StatusBadge status={row.status} />
+                                        {/* Fase 2B: el registro heredado se distingue del flujo minero
+                                            (los estados solo heredados ya lo dicen en su etiqueta). */}
+                                        {flujoMinero &&
+                                            row.flow.value === 'heredado' &&
+                                            !row.status.label.includes(
+                                                'flujo heredado',
+                                            ) && (
+                                                <StatusBadge
+                                                    status={row.flow}
+                                                />
+                                            )}
+                                    </span>
                                 ),
                             },
                             {

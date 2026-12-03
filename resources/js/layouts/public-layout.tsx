@@ -16,7 +16,7 @@ import { index as jobsIndex } from '@/routes/jobs';
  * datos son ficticios.
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
-    const { auth, name } = usePage().props;
+    const { auth, name, flujoMinero } = usePage().props;
     // Marca «Convocatorias» como página actual en el listado y en cada detalle.
     const onJobs = /^\/empleos(\/|\?|$)/.test(usePage().url);
 
@@ -33,13 +33,13 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 sm:flex-none"
                         data-cy="nav-home"
                     >
-                        <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
+                        <span className="bg-sidebar text-sidebar-primary flex size-9 shrink-0 items-center justify-center rounded-md">
                             <AppLogoIcon
-                                className="size-5 fill-current"
+                                className="size-6 fill-current"
                                 aria-hidden="true"
                             />
                         </span>
-                        <span className="font-serif font-semibold [overflow-wrap:anywhere]">
+                        <span className="font-serif text-lg font-bold tracking-[0.06em] [overflow-wrap:anywhere] uppercase">
                             {name}
                         </span>
                     </Link>
@@ -116,16 +116,39 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             </main>
 
             <footer className="bg-surface border-t">
-                <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-1.5 px-4 py-8 text-xs leading-relaxed sm:px-6">
-                    <span>
-                        Proyecto académico de la Universidad Continental, curso
-                        Pruebas y Calidad de Software (NRC 28607).
-                    </span>
-                    <span>
-                        Todos los datos mostrados son ficticios y se usan solo
-                        con fines de demostración.
-                    </span>
-                </div>
+                {flujoMinero ? (
+                    <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs leading-relaxed sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                        <span className="text-foreground inline-flex items-center gap-2 font-serif text-sm font-bold tracking-[0.06em] uppercase">
+                            <AppLogoIcon
+                                className="text-primary size-5 fill-current"
+                                aria-hidden="true"
+                            />
+                            {name}
+                        </span>
+                        <span className="flex flex-col gap-1 sm:text-right">
+                            <span>
+                                Plataforma de reclutamiento y selección inicial
+                                de personal. Caso académico del curso Dirección
+                                de Proyectos (NRC 48315).
+                            </span>
+                            <span>
+                                Todos los datos mostrados son ficticios y se
+                                usan solo con fines de demostración.
+                            </span>
+                        </span>
+                    </div>
+                ) : (
+                    <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-1.5 px-4 py-8 text-xs leading-relaxed sm:px-6">
+                        <span>
+                            Proyecto académico de la Universidad Continental,
+                            curso Pruebas y Calidad de Software (NRC 28607).
+                        </span>
+                        <span>
+                            Todos los datos mostrados son ficticios y se usan
+                            solo con fines de demostración.
+                        </span>
+                    </div>
+                )}
             </footer>
         </div>
     );

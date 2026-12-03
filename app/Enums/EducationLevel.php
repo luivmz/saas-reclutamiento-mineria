@@ -31,4 +31,13 @@ enum EducationLevel: string
     {
         return 'neutral';
     }
+
+    /**
+     * Position in the order of the cases, from Secundaria to Doctorado: the minimum-education criterion of the filter
+     * (R-18) compares these positions.
+     */
+    public function rank(): int
+    {
+        return (int) array_search($this, self::cases(), true);
+    }
 }

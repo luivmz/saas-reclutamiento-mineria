@@ -43,11 +43,12 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
             fonts: [
-                // Superfamilia IBM Plex: sans para la interfaz, serif para los
-                // titulos y mono para codigos y cifras. Se descargan en el
-                // build y se sirven desde el propio dominio.
+                // Superfamilia IBM Plex: sans para la interfaz, condensada para
+                // los titulos (identidad industrial de El Castor) y mono para
+                // codigos y cifras. Se descargan en el build y se sirven desde
+                // el propio dominio.
                 bunny('IBM Plex Sans', { weights: [400, 500, 600] }),
-                bunny('IBM Plex Serif', { weights: [600] }),
+                bunny('IBM Plex Sans Condensed', { weights: [600, 700] }),
                 bunny('IBM Plex Mono', { weights: [400, 500] }),
             ],
         }),

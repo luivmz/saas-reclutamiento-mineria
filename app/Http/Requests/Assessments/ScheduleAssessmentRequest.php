@@ -25,7 +25,9 @@ class ScheduleAssessmentRequest extends FormRequest
                 'integer',
                 Rule::exists('users', 'id')
                     ->where('organization_id', $this->user()->organization_id)
-                    ->where('role', UserRole::Evaluator->value),
+                    ->where('role', UserRole::Evaluator->value)
+                    // Fase 2A: a deactivated evaluator cannot receive new assignments.
+                    ->whereNull('deactivated_at'),
             ],
             'modality' => ['required', Rule::enum(Modality::class)],
             'location' => ['required', 'string', 'max:200'],

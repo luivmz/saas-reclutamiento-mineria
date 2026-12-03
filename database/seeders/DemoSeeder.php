@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\CriterionStage;
 use App\Enums\EducationLevel;
 use App\Enums\InterviewOutcome;
@@ -44,7 +45,24 @@ class DemoSeeder extends Seeder
         private readonly VacancyClosureService $closures,
     ) {}
 
+    /**
+     * Fase 2B: this seeder reproduces the INHERITED history (job requests, evaluations with an evaluator, interviews,
+     * ranking, final decision and selection), so it always runs in the inherited mode, also when the application runs
+     * the mining version (e2e:reset). The mining demo data come from CastorDemoFlowSeeder.
+     */
     public function run(): void
+    {
+        $previous = config('castor.flujo_minero');
+        config(['castor.flujo_minero' => false]);
+
+        try {
+            $this->seedInheritedDemo();
+        } finally {
+            config(['castor.flujo_minero' => $previous]);
+        }
+    }
+
+    private function seedInheritedDemo(): void
     {
         config(['queue.default' => 'sync']);
 
@@ -298,6 +316,6 @@ class DemoSeeder extends Seeder
             'Entrevista de demostración con buena disposición.',
         );
 
-        return $this->stages->moveTo($application, \App\Enums\ApplicationStatus::Finalist, $hr);
+        return $this->stages->moveTo($application, ApplicationStatus::Finalist, $hr);
     }
 }

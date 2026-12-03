@@ -4,6 +4,8 @@ namespace Tests\Feature\Routing;
 
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -24,6 +26,22 @@ class TrustedProxiesTest extends TestCase
         $this->configureProxyList('192.0.2.10');
 
         $this->assertListingUrls('192.0.2.11', 'https', 'http://jobs.example.test');
+    }
+
+    /**
+     * Preparación del despliegue: detrás del proxy TLS (Caddy del servidor) la IP del cliente sale de X-Forwarded-For,
+     * solo si la petición llega desde un proxy declarado. Así el límite de intentos de acceso (R-08) cuenta por
+     * cliente y no por la dirección del proxy.
+     */
+    public function test_a_trusted_proxy_forwards_the_client_ip_and_an_untrusted_origin_cannot(): void
+    {
+        $this->configureProxyList('192.0.2.10');
+        Route::get('/__ip-prueba', fn (Request $request) => $request->ip());
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10', 'HTTP_X_FORWARDED_FOR' => '203.0.113.7'])
+            ->get('/__ip-prueba')->assertSee('203.0.113.7');
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.11', 'HTTP_X_FORWARDED_FOR' => '203.0.113.7'])
+            ->get('/__ip-prueba')->assertSee('192.0.2.11');
     }
 
     public function test_localhost_uses_http_without_trusted_proxies(): void

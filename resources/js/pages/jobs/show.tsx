@@ -1,5 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, CalendarClock, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, CalendarClock, HardHat, MapPin, Users } from 'lucide-react';
 import ApplyController from '@/actions/App/Http/Controllers/Candidates/ApplyController';
 import CandidateApplicationController from '@/actions/App/Http/Controllers/Candidates/CandidateApplicationController';
 import CandidateProfileController from '@/actions/App/Http/Controllers/Candidates/CandidateProfileController';
@@ -7,6 +7,7 @@ import {
     FOLDER_MEDIA,
     ScrollVideo,
 } from '@/components/experience-3d/hero-folder-video';
+import InputError from '@/components/input-error';
 import { ApplicationRequirements } from '@/components/jobs/application-requirements';
 import { Section } from '@/components/page';
 import { StatusBadge } from '@/components/status-badge';
@@ -30,16 +31,85 @@ type CandidateContext = {
     application: { id: number; status: Presented } | null;
 } | null;
 
+/**
+ * Lote funcional (R-15): documentos que se adjuntan al postular. Los que pide
+ * la convocatoria van primero; también puede añadirse uno más. Ninguno es
+ * condición para postular: quien no adjunte uno pedido queda «sin datos
+ * suficientes» para el filtro y RR. HH. lo revisa.
+ */
+function ApplyDocuments({
+    required,
+    limits,
+    errors,
+}: {
+    required: Presented[];
+    limits: { formatos: string; tamano: string };
+    errors: Record<string, string | undefined>;
+}) {
+    const fields = [
+        ...required.map((type) => ({
+            value: type.value,
+            label: type.label,
+            hint: 'Lo pide la convocatoria.',
+        })),
+        { value: 'otro', label: 'Otro documento', hint: 'Opcional.' },
+    ];
+
+    return (
+        <fieldset className="space-y-3" data-cy="apply-documents">
+            <legend className="text-sm font-medium">
+                Documentos de la postulación
+            </legend>
+            <p className="text-muted-foreground text-xs leading-relaxed">
+                {limits.formatos}, hasta {limits.tamano} cada uno. Su CV ya va
+                incluido.
+            </p>
+            {fields.map((field) => (
+                <div key={field.value} className="grid gap-1.5">
+                    <label
+                        htmlFor={`documento-${field.value}`}
+                        className="text-sm"
+                    >
+                        {field.label}{' '}
+                        <span className="text-muted-foreground text-xs">
+                            ({field.hint})
+                        </span>
+                    </label>
+                    <input
+                        id={`documento-${field.value}`}
+                        type="file"
+                        name={`documentos[${field.value}]`}
+                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        className="file:bg-secondary file:text-secondary-foreground text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                        aria-invalid={Boolean(
+                            errors[`documentos.${field.value}`],
+                        )}
+                        aria-describedby={`documento-${field.value}-error`}
+                        data-cy={`apply-document-${field.value}`}
+                    />
+                    <InputError
+                        id={`documento-${field.value}-error`}
+                        message={errors[`documentos.${field.value}`]}
+                    />
+                </div>
+            ))}
+            <InputError message={errors.documentos} />
+        </fieldset>
+    );
+}
+
 export default function JobShow({
     vacancy,
     candidate,
     requisitos,
+    documentos = { formatos: 'PDF, JPG o PNG', tamano: '5 MB' },
 }: {
     vacancy: Vacancy;
     candidate: CandidateContext;
     requisitos: Requirements;
+    documentos?: { formatos: string; tamano: string };
 }) {
-    const { auth } = usePage().props;
+    const { auth, flujoMinero } = usePage().props;
     // Crear la cuenta, entrar o completar el perfil devuelven a esta convocatoria.
     const back = { query: { convocatoria: vacancy.id } };
     // Por qué no se reciben postulaciones: si es por el plazo, se dice la fecha.
@@ -48,6 +118,10 @@ export default function JobShow({
         : 'La convocatoria no está recibiendo postulaciones.';
 
     const facts = [
+        // Rediseño de El Castor: el área es un dato de la vacante minera.
+        ...(flujoMinero && vacancy.area
+            ? [{ icon: HardHat, label: 'Área', value: vacancy.area }]
+            : []),
         { icon: MapPin, label: 'Ubicación', value: vacancy.location },
         {
             icon: Users,
@@ -64,8 +138,19 @@ export default function JobShow({
     return (
         <>
             <Head title={vacancy.title} />
-            <div className="job-video-track" data-video-track>
-                <ScrollVideo media={FOLDER_MEDIA} />
+            {/* Rediseño de El Castor: la carpeta en vídeo es de la portada
+                heredada; la versión minera no la monta ni la descarga. */}
+            <div
+                className={flujoMinero ? 'relative' : 'job-video-track'}
+                data-video-track={flujoMinero ? undefined : true}
+            >
+                {!flujoMinero && <ScrollVideo media={FOLDER_MEDIA} />}
+                {flujoMinero && (
+                    <div
+                        className="castor-band absolute inset-x-0 top-0 -z-0 h-56"
+                        aria-hidden="true"
+                    />
+                )}
                 <div className="relative mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
                     <Link
                         href={jobsIndex()}
@@ -293,19 +378,45 @@ export default function JobShow({
                                                 {...ApplyController.form(
                                                     vacancy.id,
                                                 )}
+                                                className="space-y-4"
                                             >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        className="w-full"
-                                                        disabled={processing}
-                                                        data-cy="apply-button"
-                                                    >
-                                                        {processing && (
-                                                            <Spinner />
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        {flujoMinero && (
+                                                            <ApplyDocuments
+                                                                required={
+                                                                    vacancy
+                                                                        .filter
+                                                                        ?.required_documents ??
+                                                                    []
+                                                                }
+                                                                limits={
+                                                                    documentos
+                                                                }
+                                                                errors={
+                                                                    errors as Record<
+                                                                        string,
+                                                                        | string
+                                                                        | undefined
+                                                                    >
+                                                                }
+                                                            />
                                                         )}
-                                                        Postular a esta vacante
-                                                    </Button>
+                                                        <Button
+                                                            type="submit"
+                                                            className="w-full"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                            data-cy="apply-button"
+                                                        >
+                                                            {processing && (
+                                                                <Spinner />
+                                                            )}
+                                                            Postular a esta
+                                                            vacante
+                                                        </Button>
+                                                    </>
                                                 )}
                                             </Form>
                                         )}

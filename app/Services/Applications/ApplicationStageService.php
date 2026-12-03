@@ -70,7 +70,8 @@ class ApplicationStageService
 
             $from = $locked->status;
 
-            if (! $from->canTransitionTo($target)) {
+            // Fase 2B: each application follows the transitions of its own flow (inherited or mining).
+            if (! $from->canTransitionTo($target, $locked->flujo)) {
                 throw InvalidStateTransition::between('la postulación', $from->label(), $target->label());
             }
 

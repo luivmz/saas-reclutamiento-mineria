@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { JobHost } from '@/components/job-host/job-host';
 import { JobsEmptyState } from '@/components/jobs/jobs-empty-state';
@@ -34,51 +34,83 @@ export default function JobsIndex({
     errors,
 }: Props) {
     const listRef = useRef<HTMLDivElement>(null);
+    const { flujoMinero } = usePage().props;
 
     const [loading, setLoading] = useState(false);
     const messages = Object.values(errors);
+    const validation = messages.length > 0 && (
+        <div
+            role="alert"
+            className="rounded-lg border border-amber-500 px-4 py-3 text-sm"
+            data-cy="jobs-validation"
+        >
+            <p className="font-medium">Se muestran todas las convocatorias.</p>
+            <ul>
+                {messages.map((message) => (
+                    <li key={message}>{message}</li>
+                ))}
+            </ul>
+        </div>
+    );
+    const filtersForm = (
+        <JobsFilters
+            criteria={filters}
+            options={options}
+            processing={loading}
+            onLoadingChange={setLoading}
+        />
+    );
 
     return (
         <>
             <Head title="Convocatorias" />
 
-            <section className="border-b">
-                <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
-                    <h1
-                        className="font-serif text-3xl font-semibold tracking-tight md:text-4xl"
-                        data-cy="page-title"
-                    >
-                        Convocatorias
-                    </h1>
-                    <p className="text-muted-foreground max-w-2xl leading-relaxed">
-                        Ofertas de empleo publicadas por las organizaciones de
-                        la plataforma. Para postular necesita una cuenta con
-                        perfil de postulante y CV.
-                    </p>
-                    {messages.length > 0 && (
-                        <div
-                            role="alert"
-                            className="rounded-lg border border-amber-500 px-4 py-3 text-sm"
-                            data-cy="jobs-validation"
+            {/* Rediseño de El Castor: cabecera en la banda grafito de la marca,
+                con los filtros a la vista en su propio panel. */}
+            {flujoMinero ? (
+                <section className="castor-band">
+                    <div className="mx-auto max-w-6xl space-y-5 px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
+                        <p className="text-xs font-semibold tracking-[0.14em] text-[oklch(0.82_0.14_74)] uppercase">
+                            Bolsa de empleo
+                        </p>
+                        <h1
+                            className="font-serif text-3xl font-bold tracking-tight md:text-5xl"
+                            data-cy="page-title"
                         >
-                            <p className="font-medium">
-                                Se muestran todas las convocatorias.
-                            </p>
-                            <ul>
-                                {messages.map((message) => (
-                                    <li key={message}>{message}</li>
-                                ))}
-                            </ul>
+                            Convocatorias
+                        </h1>
+                        <p className="max-w-2xl leading-relaxed text-[oklch(0.86_0.006_75)]">
+                            Puestos con postulaciones abiertas. Busque por cargo
+                            o filtre por organización, área, ubicación y tipo de
+                            contrato. Para postular necesita una cuenta con su
+                            perfil y su CV.
+                        </p>
+                        {validation}
+                        <div className="bg-card text-card-foreground rounded-lg border p-4 shadow-sm sm:p-5">
+                            {filtersForm}
                         </div>
-                    )}
-                    <JobsFilters
-                        criteria={filters}
-                        options={options}
-                        processing={loading}
-                        onLoadingChange={setLoading}
-                    />
-                </div>
-            </section>
+                    </div>
+                    <div className="castor-hazard" aria-hidden="true" />
+                </section>
+            ) : (
+                <section className="border-b">
+                    <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-12">
+                        <h1
+                            className="font-serif text-3xl font-semibold tracking-tight md:text-4xl"
+                            data-cy="page-title"
+                        >
+                            Convocatorias
+                        </h1>
+                        <p className="text-muted-foreground max-w-2xl leading-relaxed">
+                            Ofertas de empleo publicadas por las organizaciones
+                            de la plataforma. Para postular necesita una cuenta
+                            con perfil de postulante y CV.
+                        </p>
+                        {validation}
+                        {filtersForm}
+                    </div>
+                </section>
+            )}
 
             {/* Desde 1280 px, una columna propia para el anfitrión decorativo: no
                 tapa ofertas, búsqueda, paginación ni pie. La columna solo existe
@@ -120,6 +152,11 @@ export default function JobsIndex({
                                     data-code={vacancy.code}
                                 >
                                     <div className="flex-1 space-y-3 p-5 [overflow-wrap:anywhere]">
+                                        {flujoMinero && vacancy.area && (
+                                            <p className="text-primary text-xs font-semibold tracking-[0.08em] uppercase">
+                                                {vacancy.area}
+                                            </p>
+                                        )}
                                         <p className="text-muted-foreground text-xs">
                                             {vacancy.organization?.name}
                                         </p>
@@ -144,7 +181,15 @@ export default function JobsIndex({
                                             <dt className="text-muted-foreground text-xs">
                                                 Ubicación
                                             </dt>
-                                            <dd>{vacancy.location}</dd>
+                                            <dd className="flex items-start gap-1">
+                                                {flujoMinero && (
+                                                    <MapPin
+                                                        className="text-muted-foreground mt-0.5 size-3.5 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                {vacancy.location}
+                                            </dd>
                                         </div>
                                         <div>
                                             <dt className="text-muted-foreground text-xs">
@@ -184,7 +229,9 @@ export default function JobsIndex({
                         <Pagination meta={vacancies.meta} />
                     )}
                 </div>
-                {vacancies.data.length > 0 && (
+                {/* El anfitrión animado es de la portada heredada: no se
+                    monta en la versión minera. */}
+                {!flujoMinero && vacancies.data.length > 0 && (
                     <div className="hidden xl:has-[[data-cy=job-host]]:block">
                         <div className="job-host-sticky">
                             <JobHost

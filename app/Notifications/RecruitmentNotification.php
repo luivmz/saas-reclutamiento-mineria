@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\MiningFlow;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,7 +33,9 @@ abstract class RecruitmentNotification extends Notification implements ShouldQue
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        // Lote funcional (R-17): en la versión minera los avisos son internos (§2.1.2 del informe), sin correo externo;
+        // el modo heredado conserva el espejo por correo.
+        return MiningFlow::enabled() ? ['database'] : ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage

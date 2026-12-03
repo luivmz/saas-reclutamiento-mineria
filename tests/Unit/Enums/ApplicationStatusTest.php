@@ -57,6 +57,13 @@ class ApplicationStatusTest extends TestCase
     {
         $terminal = array_values(array_filter(ApplicationStatus::cases(), fn (ApplicationStatus $s) => $s->isTerminal()));
 
-        $this->assertSame([ApplicationStatus::Selected, ApplicationStatus::NotSelected, ApplicationStatus::Discarded], $terminal);
+        // Fase 2B: the preselection decisions of the mining flow are final too; «En evaluación inicial» is not.
+        $this->assertSame([
+            ApplicationStatus::Selected,
+            ApplicationStatus::NotSelected,
+            ApplicationStatus::Discarded,
+            ApplicationStatus::Preselected,
+            ApplicationStatus::NotPreselected,
+        ], $terminal);
     }
 }

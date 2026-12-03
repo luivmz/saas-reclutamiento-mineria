@@ -17,8 +17,12 @@ import { dashboard } from '@/routes';
 
 export function AppSidebar() {
     const { setOpenMobile } = useSidebar();
-    const { auth, notifications } = usePage().props;
-    const groups = navigationFor(auth.user?.role, notifications?.unread ?? 0);
+    const { auth, notifications, flujoMinero } = usePage().props;
+    const groups = navigationFor(
+        auth.user?.role,
+        notifications?.unread ?? 0,
+        flujoMinero,
+    );
 
     return (
         <Sidebar collapsible="icon" variant="inset">

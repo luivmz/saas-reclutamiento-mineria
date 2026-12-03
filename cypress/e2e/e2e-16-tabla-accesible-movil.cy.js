@@ -13,6 +13,14 @@
  * pantalla real.
  */
 const MOVIL = [390, 844];
+
+// Fase 2B: requerimientos, ranking, auditoría y evaluaciones asignadas no existen en la versión minera (404 o 403):
+// en la suite «castor» quedan pendientes, a la vista, y la suite «heredada» los ejecuta. Sus equivalentes mineros
+// son la tabla de postulaciones de una vacante minera (donde RR. HH. evalúa y preselecciona) y la de cuentas
+// internas del administrador.
+const soloHeredado =
+    Cypress.env('CASTOR_FLUJO_MINERO') !== false ? it.skip : it;
+const soloMinero = Cypress.env('CASTOR_FLUJO_MINERO') !== false ? it : it.skip;
 const ESCRITORIO = [1280, 800];
 
 /** Comprueba la semántica de una tabla en el ancho actual. */
@@ -120,13 +128,14 @@ describe('E2E-16 · La tabla de expedientes conserva su semántica en móvil', (
 
     beforeEach(() => cy.fixture('demo').as('demo'));
 
-    it('requerimientos', () =>
+    soloHeredado('requerimientos', () =>
         auditar({
             rol: 'hr',
             ruta: '/requerimientos',
             tabla: 'job-requests-table',
             fila: 'job-request-row',
-        }));
+        }),
+    );
 
     it('vacantes', () =>
         auditar({
@@ -145,7 +154,7 @@ describe('E2E-16 · La tabla de expedientes conserva su semántica en móvil', (
         });
     });
 
-    it('ranking de la comparación', function () {
+    soloHeredado('ranking de la comparación', function () {
         auditar({
             rol: 'hr',
             ruta: `/vacantes/${this.demo.vacancies.ranking.id}/comparacion`,
@@ -154,20 +163,39 @@ describe('E2E-16 · La tabla de expedientes conserva su semántica en móvil', (
         });
     });
 
-    it('auditoría', () =>
+    soloHeredado('auditoría', () =>
         auditar({
             rol: 'approver',
             ruta: '/auditoria',
             tabla: 'audit-table',
             fila: 'audit-row',
-        }));
+        }),
+    );
 
-    it('evaluaciones asignadas', () =>
+    soloHeredado('evaluaciones asignadas', () =>
         auditar({
             rol: 'evaluator',
             ruta: '/mis-evaluaciones',
             tabla: 'assignments-table',
             fila: 'assignment-row',
+        }),
+    );
+
+    soloMinero('postulaciones de una vacante minera', function () {
+        auditar({
+            rol: 'hrCastor',
+            ruta: `/vacantes/${this.demo.mining.vacancies.main.id}/postulaciones`,
+            tabla: 'applications-table',
+            fila: 'application-row',
+        });
+    });
+
+    it('cuentas internas de la administración', () =>
+        auditar({
+            rol: 'admin',
+            ruta: '/administracion/usuarios',
+            tabla: 'accounts-table',
+            fila: 'account-row',
         }));
 
     it('en móvil cada celda muestra su etiqueta como texto, no como adorno CSS', function () {

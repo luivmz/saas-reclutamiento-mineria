@@ -1,0 +1,136 @@
+# El Castor · PRODUCCIÓN (https://elcastor.servipro.net.pe/). Separado del entorno de desarrollo y pruebas
+# (docker-compose.yml, que sigue igual): proyecto, imágenes, volúmenes y red propios.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+#
+# nginx (servicio `web`) se publica SOLO en 127.0.0.1:${HTTP_PORT} del servidor: Caddy, en el host, termina TLS y le
+# pasa el tráfico (ver docker/prod/Caddyfile.example). php-fpm, la cola, PostgreSQL y Redis no se publican.
+# Las migraciones y la demo son pasos explícitos (LOTE_FUNCIONAL_Y_DESPLIEGUE.md). Sin `php artisan serve`.
+name: castor-produccion
+
+x-app: &app
+  image: castor-reclutamiento-app:prod
+  build:
+    context: .
+    dockerfile: docker/prod/Dockerfile
+    target: app
+  restart: unless-stopped
+  env_file:
+    - path: .env.production
+      required: true
+  volumes:
+    # CV y documentos (cifrados por la aplicación), sesiones y registros: persisten entre despliegues.
+    - storage:/var/www/html/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - castor
+
+services:
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t > /dev/null 2>&1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--sleep=1", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qa queue:work /proc/1/cmdline"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  web:
+    image: castor-reclutamiento-web:prod
+    build:
+      context: .
+      dockerfile: docker/prod/Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8180}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - castor
+
+  postgres:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    env_file:
+      - path: .env.production
+        required: true
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - castor
+
+  redis:
+    image: redis:7.4.11-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - castor
+
+  # Demo ficticia bajo demanda (perfil «demo»): exige CASTOR_DEMO_SEED=true y CASTOR_DEMO_PASSWORD propia.
+  #   docker compose -f docker-compose.prod.yml --env-file .env.production --profile demo run --rm seeder
+  seeder:
+    image: castor-reclutamiento-seeder:prod
+    build:
+      context: .
+      dockerfile: docker/prod/Dockerfile
+      target: seeder
+    profiles: ["demo"]
+    env_file:
+      - path: .env.production
+        required: true
+    volumes:
+      - storage:/var/www/html/storage
+    command: ["php", "artisan", "db:seed", "--force"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - castor
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:
+
+networks:
+  castor:
+    # Subred fija: TRUSTED_PROXIES la declara para que Laravel confíe en X-Forwarded-For/Proto solo desde aquí.
+    ipam:
+      config:
+        - subnet: 172.31.80.0/24

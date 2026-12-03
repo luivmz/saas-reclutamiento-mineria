@@ -146,8 +146,18 @@ describe('E2E-19 · QA visual y accesibilidad de la Fase 21', () => {
             .should('be.at.least', 24);
     });
 
+    // Fase 2B: la alerta de rechazo pertenece a los requerimientos, fuera de la
+    // versión minera: en la suite «castor» queda pendiente, a la vista, y la
+    // ejecuta la «heredada». El error de campo se mide en el formulario de
+    // requerimiento (heredado) o en el de vacante (minero).
+    const minero = Cypress.env('CASTOR_FLUJO_MINERO') !== false;
+
     ['light', 'dark'].forEach((tema) => {
-        it(`la alerta de rechazo se lee en ${tema} (WCAG 1.4.3)`, () => {
+        it(`la alerta de rechazo se lee en ${tema} (WCAG 1.4.3)`, function () {
+            if (minero) {
+                this.skip();
+            }
+
             cy.loginAs('requester');
             visitar('/requerimientos?estado=rechazado', tema);
             cy.dataCy('job-request-link').first().click();
@@ -165,10 +175,73 @@ describe('E2E-19 · QA visual y accesibilidad de la Fase 21', () => {
             });
         });
 
+        // Fase 2B: equivalente minero. RR. HH. actúa desde una pestaña
+        // desactualizada: la operación ya se hizo en otra y el servidor la
+        // rechaza con la alerta destructiva del flujo (`workflow-error`).
+        it(`la alerta de error del flujo minero se lee en ${tema} (WCAG 1.4.3)`, function () {
+            if (!minero) {
+                this.skip();
+            }
+
+            cy.loginAs('hrCastor');
+            cy.fixture('demo').then(({ mining }) => {
+                const claro = tema === 'light';
+                const id = claro
+                    ? mining.applications.submitted.id
+                    : mining.applications.evaluated.id;
+
+                visitar(`/postulaciones/${id}`, tema);
+
+                if (claro) {
+                    cy.dataCy('start-initial-evaluation').should('be.visible');
+                    cy.appRequest(
+                        'POST',
+                        `/postulaciones/${id}/evaluacion-inicial/iniciar`,
+                    )
+                        .its('status')
+                        .should('be.lessThan', 400);
+                    cy.dataCy('start-initial-evaluation').click();
+                } else {
+                    cy.dataCy('decide-preselection').should('be.visible');
+                    cy.appRequest('POST', `/postulaciones/${id}/preseleccion`, {
+                        decision: 'no_preseleccionado_final',
+                        justification:
+                            'Decisión registrada en otra pestaña (E2E-19, ficticia).',
+                    })
+                        .its('status')
+                        .should('be.lessThan', 400);
+                    cy.dataCy('decision-preseleccionado_final').check();
+                    cy.dataCy('decision-justification').type(
+                        'Intento desde una pestaña desactualizada (E2E-19, ficticio).',
+                    );
+                    cy.dataCy('decide-preselection').click();
+                }
+            });
+
+            cy.dataCy('workflow-error').should('be.visible');
+            sinAnimaciones();
+
+            cy.dataCy('workflow-error').then(($alerta) => {
+                ['alert-title', 'alert-description'].forEach((slot) => {
+                    const el = $alerta[0].querySelector(`[data-slot=${slot}]`);
+
+                    expect(contraste(el), `${slot} en ${tema}`).to.be.at.least(
+                        4.5,
+                    );
+                });
+            });
+        });
+
         it(`el error de un campo y el botón destructivo se leen en ${tema}`, () => {
-            cy.loginAs('requester');
-            visitar('/requerimientos/crear', tema);
-            cy.dataCy('save-job-request').click();
+            if (minero) {
+                cy.loginAs('hrCastor');
+                visitar('/vacantes/crear', tema);
+                cy.dataCy('save-vacancy').click();
+            } else {
+                cy.loginAs('requester');
+                visitar('/requerimientos/crear', tema);
+                cy.dataCy('save-job-request').click();
+            }
             cy.get('p[role=alert]').should('have.length.at.least', 1);
             sinAnimaciones();
 

@@ -18,4 +18,6 @@ export type AuthLayoutProps = {
     name?: string;
     title?: string;
     description?: string;
+    /** Rediseño de El Castor: panel de la versión minera. */
+    mining?: boolean;
 };

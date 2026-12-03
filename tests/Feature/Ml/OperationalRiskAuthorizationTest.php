@@ -158,6 +158,8 @@ class OperationalRiskAuthorizationTest extends TestCase
             [User::factory()->evaluator($this->organization)->create(), false],
             [User::factory()->requester($this->organization)->create(), false],
             [User::factory()->candidate()->create(), false],
+            // Fase 2A: the administrator manages accounts, not recruitment processes (least privilege).
+            [User::factory()->administrator($this->organization)->create(), false],
         ];
 
         foreach ($cases as [$user, $allowed]) {
@@ -192,6 +194,7 @@ class OperationalRiskAuthorizationTest extends TestCase
             UserRole::Evaluator,
             UserRole::Requester,
             UserRole::Candidate,
+            UserRole::Administrator,
         ];
 
         $this->assertEqualsCanonicalizing(UserRole::cases(), $covered);

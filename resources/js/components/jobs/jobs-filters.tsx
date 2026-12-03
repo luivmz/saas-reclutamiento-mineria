@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { NativeSelect } from '@/components/form-controls';
@@ -38,6 +38,7 @@ export function JobsFilters({
     processing: boolean;
     onLoadingChange: (loading: boolean) => void;
 }) {
+    const { flujoMinero } = usePage().props;
     const [open, setOpen] = useState(false);
     const active = activeCriteria(criteria, options);
     const filterCount = activeFilterCount(criteria);
@@ -80,7 +81,11 @@ export function JobsFilters({
                         id="jobs-q"
                         name="q"
                         defaultValue={criteria.q}
-                        placeholder="Por ejemplo, docente"
+                        placeholder={
+                            flujoMinero
+                                ? 'Por ejemplo, operador'
+                                : 'Por ejemplo, docente'
+                        }
                         maxLength={150}
                         className="max-sm:h-11"
                         data-cy="jobs-search"
@@ -108,7 +113,7 @@ export function JobsFilters({
 
                 <div
                     id={PANEL_ID}
-                    className={`col-span-2 gap-3 sm:grid sm:grid-cols-3 lg:col-span-1 ${open ? 'grid' : 'hidden'}`}
+                    className={`col-span-2 gap-3 sm:grid sm:grid-cols-2 lg:col-span-1 xl:grid-cols-4 ${open ? 'grid' : 'hidden'}`}
                 >
                     <div className="grid min-w-0 gap-1.5">
                         <Label htmlFor="jobs-organizacion">Organización</Label>
@@ -147,6 +152,19 @@ export function JobsFilters({
                             options={options.contratos}
                             className="max-sm:h-11"
                             data-cy="jobs-filter-contrato"
+                        />
+                    </div>
+                    <div className="grid min-w-0 gap-1.5">
+                        <Label htmlFor="jobs-area">Área</Label>
+                        <NativeSelect
+                            key={`a-${applied}`}
+                            id="jobs-area"
+                            name="area"
+                            defaultValue={criteria.area ?? ''}
+                            placeholder="Todas"
+                            options={options.areas}
+                            className="max-sm:h-11"
+                            data-cy="jobs-filter-area"
                         />
                     </div>
                 </div>

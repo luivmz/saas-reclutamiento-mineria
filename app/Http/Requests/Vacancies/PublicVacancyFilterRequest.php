@@ -40,6 +40,8 @@ class PublicVacancyFilterRequest extends FormRequest
             'organizacion' => ['bail', 'nullable', 'integer', 'min:1', Rule::exists('vacancies', 'organization_id')->where('status', $published)],
             'ubicacion' => ['bail', 'nullable', 'string', 'max:120', Rule::exists('vacancies', 'location')->where('status', $published)],
             'contrato' => ['bail', 'nullable', Rule::enum(ContractType::class), Rule::exists('vacancies', 'contract_type')->where('status', $published)],
+            // Fase 2B (R-07): filtro por área.
+            'area' => ['bail', 'nullable', 'string', 'max:120', Rule::exists('vacancies', 'area')->where('status', $published)],
             'page' => ['nullable', 'integer', 'between:1,2147483647'],
         ];
     }
@@ -59,6 +61,9 @@ class PublicVacancyFilterRequest extends FormRequest
             'ubicacion.max' => 'La ubicación indicada no es válida.',
             'ubicacion.exists' => 'La ubicación indicada no tiene convocatorias publicadas.',
             'contrato' => 'El tipo de contrato indicado no está disponible.',
+            'area.string' => 'El área indicada no es válida.',
+            'area.max' => 'El área indicada no es válida.',
+            'area.exists' => 'El área indicada no tiene convocatorias publicadas.',
             'page' => 'El número de página indicado no es válido.',
         ];
     }
@@ -77,6 +82,7 @@ class PublicVacancyFilterRequest extends FormRequest
             'organizacion' => isset($valid['organizacion']) ? (int) $valid['organizacion'] : null,
             'ubicacion' => $valid['ubicacion'] ?? null,
             'contrato' => $valid['contrato'] ?? null,
+            'area' => $valid['area'] ?? null,
         ];
     }
 }

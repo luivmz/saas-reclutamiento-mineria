@@ -84,6 +84,7 @@ class AppServiceProvider extends ServiceProvider
             'evaluation' => '[0-9]+',
             'interview' => '[0-9]+',
             'jobRequest' => '[0-9]+',
+            'managedUser' => '[0-9]+',
             'vacancy' => '[0-9]+',
         ]);
 

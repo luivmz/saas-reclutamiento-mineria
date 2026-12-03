@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\Users\UserAdministrationService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,13 +48,20 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, UserAdministrationService $users): RedirectResponse
     {
         $user = $request->user();
 
-        Auth::logout();
+        // Fase 2A: the last active administrator of an organization cannot delete their account. The check, the
+        // logout and the deletion share one transaction so the organization lock covers the deletion. The logout
+        // still comes before delete(): it saves a new remember token, which on a deleted model would insert it again.
+        DB::transaction(function () use ($user, $users): void {
+            $users->ensureOwnAccountCanBeDeleted($user);
 
-        $user->delete();
+            Auth::logout();
+
+            $user->delete();
+        });
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

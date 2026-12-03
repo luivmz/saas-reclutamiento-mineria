@@ -1,7 +1,8 @@
 import { Head, router } from '@inertiajs/react';
-import { ChartColumnBig, ShieldCheck } from 'lucide-react';
+import { ChartColumnBig, Download, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import RecruitmentReportController from '@/actions/App/Http/Controllers/Reports/RecruitmentReportController';
+import RecruitmentReportExportController from '@/actions/App/Http/Controllers/Reports/RecruitmentReportExportController';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { FormField, NativeSelect } from '@/components/form-controls';
@@ -60,6 +61,7 @@ type Filters = {
     hasta: string;
     vacante: string | null;
     estado: string | null;
+    postulante?: string | null;
 };
 
 type Props = {
@@ -70,6 +72,8 @@ type Props = {
     filters: Filters;
     vacancies: { value: string; label: string }[];
     statuses: Presented[];
+    /** Lote funcional (R-22): quienes postularon a la organización. */
+    candidates?: { value: string; label: string }[];
     errors?: Partial<Record<keyof Filters, string>>;
 };
 
@@ -81,6 +85,7 @@ export default function ReportsIndex({
     filters,
     vacancies,
     statuses,
+    candidates = [],
     errors = {},
 }: Props) {
     const [form, setForm] = useState({
@@ -88,6 +93,18 @@ export default function ReportsIndex({
         hasta: filters.hasta,
         vacante: filters.vacante ?? '',
         estado: filters.estado ?? '',
+        postulante: filters.postulante ?? '',
+    });
+    // Lote funcional (R-22): la exportación usa los filtros ya aplicados, los
+    // mismos del listado que se ve en pantalla.
+    const exportUrl = RecruitmentReportExportController.url({
+        query: reportQuery({
+            desde: filters.desde,
+            hasta: filters.hasta,
+            vacante: filters.vacante ?? '',
+            estado: filters.estado ?? '',
+            postulante: filters.postulante ?? '',
+        }),
     });
 
     const apply = (event: FormEvent) => {
@@ -122,7 +139,7 @@ export default function ReportsIndex({
 
                 <form
                     onSubmit={apply}
-                    className="bg-card grid gap-4 rounded-xl border p-5 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+                    className="bg-card grid gap-4 rounded-xl border p-5 sm:grid-cols-2 lg:grid-cols-3 lg:items-end"
                     aria-label="Filtros del reporte"
                     data-cy="report-filters"
                 >
@@ -193,7 +210,26 @@ export default function ReportsIndex({
                             data-cy="report-filter-estado"
                         />
                     </FormField>
-                    <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+                    <FormField
+                        label="Postulante"
+                        htmlFor="report-postulante"
+                        error={errors.postulante}
+                    >
+                        <NativeSelect
+                            id="report-postulante"
+                            options={candidates}
+                            placeholder="Todos los postulantes"
+                            value={form.postulante}
+                            onChange={(event) =>
+                                setForm({
+                                    ...form,
+                                    postulante: event.target.value,
+                                })
+                            }
+                            data-cy="report-filter-postulante"
+                        />
+                    </FormField>
+                    <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
                         <Button type="submit" data-cy="report-filter-apply">
                             Aplicar
                         </Button>
@@ -204,6 +240,12 @@ export default function ReportsIndex({
                             data-cy="report-filter-clear"
                         >
                             Limpiar
+                        </Button>
+                        <Button variant="secondary" asChild>
+                            <a href={exportUrl} data-cy="report-export">
+                                <Download aria-hidden="true" />
+                                Exportar CSV
+                            </a>
                         </Button>
                     </div>
                 </form>

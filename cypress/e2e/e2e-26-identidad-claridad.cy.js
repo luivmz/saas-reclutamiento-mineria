@@ -46,7 +46,7 @@ describe('E2E-26 · Identidad y claridad de la interfaz', () => {
     it('los iconos del navegador muestran la marca de la plataforma y no la de Laravel', () => {
         cy.request('/favicon.svg').then(({ body }) => {
             expect(body).not.to.match(/#FF2D20/i);
-            expect(body).to.contain('<title>SaaS Reclutamiento</title>');
+            expect(body).to.contain('<title>El Castor</title>');
         });
         cy.visit('/login');
         cy.window().then((win) =>
@@ -79,14 +79,12 @@ describe('E2E-26 · Identidad y claridad de la interfaz', () => {
                     expect(r, `${src} sin el rojo de Laravel`).to.be.lessThan(
                         80,
                     );
+                    // Rediseño de El Castor: la baldosa es grafito, un gris
+                    // casi neutro (antes era el petróleo de la marca anterior).
                     expect(
-                        b,
-                        `${src} en el petróleo de la marca`,
-                    ).to.be.greaterThan(r);
-                    expect(
-                        g,
-                        `${src} en el petróleo de la marca`,
-                    ).to.be.greaterThan(r);
+                        Math.max(r, g, b) - Math.min(r, g, b),
+                        `${src} en el grafito de la marca`,
+                    ).to.be.lessThan(16);
                 });
             }),
         );
@@ -153,6 +151,33 @@ describe('E2E-26 · Identidad y claridad de la interfaz', () => {
     });
 
     it('la vacante con el plazo vencido lo muestra y conserva su estado formal «Publicada»', () => {
+        if (Cypress.env('CASTOR_FLUJO_MINERO') !== false) {
+            // Fase 2B (R-07): el portal minero lista solo convocatorias vigentes. La vacante con el plazo vencido sale
+            // del portal (también su detalle), pero RR. HH. la sigue viendo «Publicada» y con el plazo vencido.
+            cy.fixture('demo').then(({ vacancies }) => {
+                cy.visit('/empleos');
+                cy.dataCy('job-card').should('have.length.greaterThan', 0);
+                cy.dataCy('deadline-passed').should('not.exist');
+                cy.request({
+                    url: `/empleos/${vacancies.riskScenario.id}`,
+                    failOnStatusCode: false,
+                })
+                    .its('status')
+                    .should('eq', 404);
+
+                cy.loginAs('hr');
+                cy.visit('/vacantes');
+                cy.dataCy('deadline-passed').should('have.length', 1);
+                cy.dataCy('deadline-passed')
+                    .closest('[data-cy="vacancy-row"]')
+                    .should('contain.text', vacancies.riskScenario.title)
+                    .find('[data-cy="status-badge"][data-status="publicada"]')
+                    .should('exist');
+            });
+
+            return;
+        }
+
         cy.visit('/empleos');
         cy.dataCy('deadline-passed').should('have.length', 1);
         cy.dataCy('deadline-passed')
@@ -285,9 +310,13 @@ describe('E2E-26 · Identidad y claridad de la interfaz', () => {
 
     it('acceso y registro explican la decisión humana sin códigos de requisito', () => {
         cy.visit('/register');
-        cy.contains('seleccionar es un acto humano con justificación').should(
-            'be.visible',
-        );
+        // Rediseño de El Castor: la versión minera dice lo mismo con su proceso
+        // real (la preselección la decide una persona de RR. HH.).
+        cy.contains(
+            Cypress.env('CASTOR_FLUJO_MINERO') !== false
+                ? 'La preselección la decide una persona'
+                : 'seleccionar es un acto humano con justificación',
+        ).should('be.visible');
         cy.get('body')
             .invoke('text')
             .should('not.match', /RF-\d+/);
@@ -309,6 +338,17 @@ describe('E2E-26 · Identidad y claridad de la interfaz', () => {
             .should('not.match', /RF-\d+/);
 
         cy.loginAs('approver');
+
+        if (Cypress.env('CASTOR_FLUJO_MINERO') !== false) {
+            // Fase 2B: Dirección es un rol heredado y no opera en la versión minera; la suite «heredada» comprueba
+            // las etiquetas de la auditoría.
+            cy.request({ url: '/auditoria', failOnStatusCode: false })
+                .its('status')
+                .should('eq', 403);
+
+            return;
+        }
+
         cy.visit('/auditoria');
         cy.get('main')
             .should('not.contain.text', 'evidence_item')

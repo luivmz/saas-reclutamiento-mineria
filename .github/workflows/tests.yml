@@ -23,13 +23,14 @@ jobs:
       postgres:
         image: postgres:17.11-alpine
         env:
-          POSTGRES_DB: reclutamiento_testing
-          POSTGRES_USER: reclutamiento
+          # Must match DB_DATABASE in phpunit.xml.
+          POSTGRES_DB: castor_reclutamiento_testing
+          POSTGRES_USER: castor
           POSTGRES_PASSWORD: ci-testing-only
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U reclutamiento -d reclutamiento_testing"
+          --health-cmd "pg_isready -U castor -d castor_reclutamiento_testing"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -43,7 +44,7 @@ jobs:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: '5432'
-      DB_USERNAME: reclutamiento
+      DB_USERNAME: castor
       DB_PASSWORD: ci-testing-only
 
     steps:

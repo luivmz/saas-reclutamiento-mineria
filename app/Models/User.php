@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property UserRole $role
+ * @property Carbon|null $deactivated_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -41,6 +43,16 @@ class User extends Authenticatable implements PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    /**
+     * Fase 2A: a new account starts active. Without this default, a model created in the same process (registration,
+     * factories, the administration service) would not carry the column and strict mode would refuse to read it.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'deactivated_at' => null,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -48,6 +60,7 @@ class User extends Authenticatable implements PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'role' => UserRole::class,
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -88,6 +101,27 @@ class User extends Authenticatable implements PasskeyUser
     public function isCandidate(): bool
     {
         return $this->role === UserRole::Candidate;
+    }
+
+    public function isAdministrator(): bool
+    {
+        return $this->role === UserRole::Administrator;
+    }
+
+    /**
+     * Fase 2A: a deactivated account keeps its data and history but loses every way in (EnsureAccountIsActive).
+     */
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('deactivated_at'));
     }
 
     public function sharesOrganizationWith(Model $model): bool

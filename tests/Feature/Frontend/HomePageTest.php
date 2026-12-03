@@ -46,6 +46,38 @@ class HomePageTest extends TestCase
                 ->where('convocatoriasAbiertas', $expected));
     }
 
+    /**
+     * Rediseño de El Castor: la portada muestra las convocatorias reales que hoy aceptan postulaciones (la misma regla
+     * que el contador), las que cierran antes primero y como mucho seis, con los datos que ya publica el listado.
+     */
+    public function test_home_lists_the_calls_that_accept_applications_today(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-23 10:00', config('app.timezone')));
+        $org = Organization::factory()->create();
+        $factory = fn () => Vacancy::factory()->for($org)->configured();
+
+        $late = $factory()->published()->create(['title' => 'Cierra tarde', 'opens_at' => '2026-11-01', 'closes_at' => '2026-12-20']);
+        $soon = $factory()->published()->create(['title' => 'Cierra pronto', 'opens_at' => '2026-11-01', 'closes_at' => '2026-11-25']);
+        $factory()->published()->create(['title' => 'Vencida', 'opens_at' => '2026-11-01', 'closes_at' => '2026-11-22']);
+        $factory()->create(['title' => 'Borrador', 'opens_at' => '2026-11-01', 'closes_at' => '2026-12-01']);
+        foreach (range(1, 6) as $n) {
+            $factory()->published()->create(['title' => "Relleno {$n}", 'opens_at' => '2026-11-01', 'closes_at' => '2026-12-30']);
+        }
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('convocatorias', 6)
+                ->where('convocatorias.0.id', $soon->id)
+                ->where('convocatorias.0.title', 'Cierra pronto')
+                ->where('convocatorias.0.closes_at', '2026-11-25')
+                ->has('convocatorias.0.area')
+                ->has('convocatorias.0.location')
+                ->where('convocatorias.0.organization.name', $org->name)
+                ->where('convocatorias.1.id', $late->id)
+                ->where('convocatoriasAbiertas', 8));
+    }
+
     public function test_home_announces_the_requirements_that_the_validation_enforces(): void
     {
         $this->get(route('home'))

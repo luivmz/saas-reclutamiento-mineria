@@ -1,11 +1,11 @@
 import type { SVGAttributes } from 'react';
 
 /**
- * Marca de la plataforma.
+ * Marca de El Castor.
  *
- * Tres renglones de un expediente y, al costado, la marca que deja una
- * persona al decidir sobre él. Es la idea que sostiene todo el producto: el
- * sistema lleva el registro; la decisión la firma alguien.
+ * Las banquetas escalonadas de un tajo, vistas de perfil: tres bancos que se
+ * ensanchan hacia la base. Formas llanas y rectas para que se lea igual a 16 px
+ * que en la portada (`public/favicon.svg` repite este dibujo).
  */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
@@ -16,10 +16,9 @@ export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
             aria-hidden="true"
             focusable="false"
         >
-            <rect x="2" y="4" width="15" height="3" rx="1.5" />
-            <rect x="2" y="10" width="10" height="3" rx="1.5" />
-            <rect x="2" y="16" width="13" height="3" rx="1.5" />
-            <circle cx="20" cy="11.5" r="2.5" />
+            <rect x="8.5" y="4.5" width="7" height="3.2" rx="0.8" />
+            <rect x="5" y="10.4" width="14" height="3.2" rx="0.8" />
+            <rect x="1.5" y="16.3" width="21" height="3.2" rx="0.8" />
         </svg>
     );
 }

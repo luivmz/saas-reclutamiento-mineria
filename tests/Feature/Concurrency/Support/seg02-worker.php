@@ -9,7 +9,8 @@
  * Usage: php seg02-worker.php <label> <operation> <json payload>
  *   operations: discard, move, decide, register, close, schedule
  *
- * It refuses to run unless the effective database is the isolated test database.
+ * It refuses to run unless the effective database is the isolated test database: Tests\Support\IsolatedTestWorker
+ * checks the configuration before connecting and, once connected, that the server is the one the test validated.
  */
 
 use App\Enums\ApplicationStatus;
@@ -24,6 +25,7 @@ use App\Services\Selection\VacancyClosureService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\IsolatedTestWorker;
 
 require __DIR__.'/../../../../vendor/autoload.php';
 
@@ -39,13 +41,9 @@ $emit = function (string $event, array $data = []) use ($label): void {
     fflush(STDOUT);
 };
 
-$database = DB::connection()->getDatabaseName();
-$current = DB::selectOne('select current_database() as name')->name;
-
-if (app()->environment() !== 'testing' || $database !== 'reclutamiento_testing' || $current !== 'reclutamiento_testing') {
-    $emit('abort', ['reason' => 'not the isolated test database', 'env' => app()->environment(), 'database' => $current]);
-    exit(3);
-}
+// Aborts (exit 3) before connecting if the configuration is missing or inconsistent, and after connecting if the
+// effective database or server is not the one the orchestrating test validated.
+$current = IsolatedTestWorker::verifyOrAbort($emit);
 
 DB::statement('set application_name = '.DB::getPdo()->quote((string) $payload['application_name']));
 

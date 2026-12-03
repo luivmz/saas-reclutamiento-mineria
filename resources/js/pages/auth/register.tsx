@@ -35,10 +35,14 @@ export default function Register({
             {convocatoria && (
                 <ReturnNotice vacancy={convocatoria} context="register" />
             )}
+            {/* L-09: sin `disableWhileProcessing`. En este build el atributo
+                `inert` que añade quedaba en el formulario tras un error de
+                validación del servidor (causa no confirmada) y el postulante
+                no podía corregir el correo sin recargar. El envío duplicado se
+                evita desactivando el botón mientras se procesa. */}
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
                 className="flex flex-col gap-6"
             >
                 {({ processing, errors }) => (
@@ -115,6 +119,7 @@ export default function Register({
                             <Button
                                 type="submit"
                                 className="w-full"
+                                disabled={processing}
                                 data-test="register-user-button"
                                 data-cy="register-submit"
                             >

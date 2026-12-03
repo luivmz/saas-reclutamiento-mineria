@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\MiningFlow;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             'notifications' => [
                 'unread' => $user instanceof User ? $user->unreadNotifications()->count() : 0,
             ],
+            // Fase 2B: the interface follows the mining version (menu, forms and actions); the server enforces it.
+            'flujoMinero' => MiningFlow::enabled(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

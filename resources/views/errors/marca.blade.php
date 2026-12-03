@@ -19,23 +19,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title') - {{ config('app.name', 'SaaS Reclutamiento') }}</title>
+    <title>@yield('title') - {{ config('app.name', 'El Castor') }}</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
         :root {
-            --fondo: #f5f9fa; --texto: #162027; --tenue: #4a5961; --tarjeta: #ffffff; --borde: #d5dee2;
-            --primario: #07616f; --sobre-primario: #ffffff; color-scheme: light;
+            --fondo: #f7f6f3; --texto: #2b2927; --tenue: #5e5a55; --tarjeta: #ffffff; --borde: #e2dfda;
+            --primario: #9a4c1e; --sobre-primario: #ffffff; color-scheme: light;
         }
         @media (prefers-color-scheme: dark) {
             :root:not(.light) {
-                --fondo: #0d161a; --texto: #e7eef0; --tenue: #9fb0b7; --tarjeta: #141f24; --borde: #273840;
-                --primario: #63b8bd; --sobre-primario: #0d161a; color-scheme: dark;
+                --fondo: #1c1a18; --texto: #efece8; --tenue: #b4aea6; --tarjeta: #24221f; --borde: #3a3733;
+                --primario: #e8a33d; --sobre-primario: #22201e; color-scheme: dark;
             }
         }
         :root.dark {
-            --fondo: #0d161a; --texto: #e7eef0; --tenue: #9fb0b7; --tarjeta: #141f24; --borde: #273840;
-            --primario: #63b8bd; --sobre-primario: #0d161a; color-scheme: dark;
+            --fondo: #1c1a18; --texto: #efece8; --tenue: #b4aea6; --tarjeta: #24221f; --borde: #3a3733;
+            --primario: #e8a33d; --sobre-primario: #22201e; color-scheme: dark;
         }
         * { box-sizing: border-box; }
         html, body { margin: 0; }
@@ -47,15 +47,16 @@
         main { width: 100%; max-width: 34rem; }
         .marca {
             display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--texto);
-            text-decoration: none; font: 600 16px/1.2 'IBM Plex Serif', Georgia, serif;
+            text-decoration: none; font: 700 17px/1.2 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+            text-transform: uppercase; letter-spacing: 0.06em;
         }
         .baldosa {
             display: inline-flex; width: 36px; height: 36px; border-radius: 8px; align-items: center;
-            justify-content: center; background: var(--primario); color: var(--sobre-primario);
+            justify-content: center; background: #2a2826; color: #e8a33d;
         }
         .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 28px 24px; }
         .codigo { margin: 0 0 6px; color: var(--tenue); font-size: 14px; }
-        h1 { margin: 0 0 10px; font: 600 clamp(24px, 6vw, 30px)/1.2 'IBM Plex Serif', Georgia, serif; }
+        h1 { margin: 0 0 10px; font: 700 clamp(24px, 6vw, 30px)/1.2 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif; }
         .mensaje { margin: 0 0 22px; color: var(--tenue); }
         .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
         .boton {
@@ -74,11 +75,11 @@
         <a class="marca" href="/">
             <span class="baldosa" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" focusable="false">
-                    <rect x="2" y="4" width="15" height="3" rx="1.5"/><rect x="2" y="10" width="10" height="3" rx="1.5"/>
-                    <rect x="2" y="16" width="13" height="3" rx="1.5"/><circle cx="20" cy="11.5" r="2.5"/>
+                    <rect x="8.5" y="4.5" width="7" height="3.2" rx="0.8"/><rect x="5" y="10.4" width="14" height="3.2" rx="0.8"/>
+                    <rect x="1.5" y="16.3" width="21" height="3.2" rx="0.8"/>
                 </svg>
             </span>
-            {{ config('app.name', 'SaaS Reclutamiento') }}
+            {{ config('app.name', 'El Castor') }}
         </a>
         <section class="tarjeta" aria-labelledby="titulo-error">
             <p class="codigo">Error @yield('code')</p>

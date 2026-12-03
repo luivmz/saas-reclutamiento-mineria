@@ -12,6 +12,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Presented, Vacancy } from '@/types';
+import {
+    emptyFilter,
+    VacancyFilterFields,
+    type FilterInput,
+} from '@/components/vacancies/vacancy-filter-fields';
 
 export type JobRequestOption = {
     id: number;
@@ -40,6 +45,8 @@ type ProfileInput = {
 export type VacancyFormData = {
     job_request_id: string;
     title: string;
+    /** Fase 2B: área de la vacante. */
+    area: string;
     summary: string;
     location: string;
     contract_type: string;
@@ -50,7 +57,27 @@ export type VacancyFormData = {
     target_completion_at: string;
     profile: ProfileInput;
     criteria: CriterionInput[];
+    /** Lote funcional (R-18): criterios mínimos de filtro. */
+    filter: FilterInput;
 };
+
+/** Fase 2B: criterios sugeridos de la versión minera, solo de evaluación inicial. */
+const suggestedMiningCriteria: CriterionInput[] = [
+    {
+        name: 'Experiencia en el puesto',
+        stage: 'evaluacion',
+        weight: '60',
+        min_score: '0',
+        max_score: '20',
+    },
+    {
+        name: 'Conocimiento de seguridad minera',
+        stage: 'evaluacion',
+        weight: '40',
+        min_score: '0',
+        max_score: '20',
+    },
+];
 
 const suggestedCriteria: CriterionInput[] = [
     {
@@ -79,11 +106,13 @@ const suggestedCriteria: CriterionInput[] = [
 export function initialVacancyData(
     vacancy?: Vacancy,
     jobRequest?: JobRequestOption,
+    mining = false,
 ): VacancyFormData {
     if (vacancy) {
         return {
             job_request_id: String(vacancy.job_request?.id ?? ''),
             title: vacancy.title,
+            area: vacancy.area ?? '',
             summary: vacancy.summary,
             location: vacancy.location,
             contract_type: vacancy.contract_type.value,
@@ -107,12 +136,37 @@ export function initialVacancyData(
                 min_score: String(criterion.min_score),
                 max_score: String(criterion.max_score),
             })),
+            filter: filterInput(vacancy),
+        };
+    }
+
+    if (mining) {
+        return {
+            job_request_id: '',
+            title: '',
+            area: '',
+            summary: '',
+            location: '',
+            contract_type: '',
+            positions: '1',
+            opens_at: '',
+            closes_at: '',
+            target_completion_at: '',
+            profile: {
+                education: '',
+                experience: '',
+                functions: '',
+                competencies: '',
+            },
+            criteria: suggestedMiningCriteria,
+            filter: filterInput(vacancy),
         };
     }
 
     return {
         job_request_id: jobRequest ? String(jobRequest.id) : '',
         title: jobRequest?.position_title ?? '',
+        area: jobRequest?.area ?? '',
         summary: '',
         location: 'Huancayo, Junín',
         contract_type: jobRequest?.contract_type ?? '',
@@ -127,7 +181,24 @@ export function initialVacancyData(
             competencies: '',
         },
         criteria: suggestedCriteria,
+        filter: filterInput(vacancy),
     };
+}
+
+/** Lote funcional (R-18): criterios mínimos de la vacante, o vacíos. */
+function filterInput(vacancy?: Vacancy): FilterInput {
+    const criteria = vacancy?.filter?.criteria;
+
+    return criteria
+        ? {
+              education_min: criteria.education_min ?? '',
+              experience_min_years:
+                  criteria.experience_min_years === null
+                      ? ''
+                      : String(criteria.experience_min_years),
+              required_documents: criteria.required_documents,
+          }
+        : { ...emptyFilter };
 }
 
 type Props = {
@@ -138,6 +209,13 @@ type Props = {
     contractTypes: Presented[];
     stages: Presented[];
     requiredWeightTotal: number | null;
+    /** Fase 2B: versión minera (alta directa, área y solo evaluación inicial). */
+    mining?: boolean;
+    /** Fase 2B: con la vacante publicada, los únicos campos editables. */
+    editableFields?: string[] | null;
+    /** Lote funcional (R-18): opciones de los criterios mínimos de filtro. */
+    educationLevels?: { value: string; label: string }[];
+    documentTypes?: Presented[];
 };
 
 export function VacancyForm({
@@ -148,8 +226,17 @@ export function VacancyForm({
     contractTypes,
     stages,
     requiredWeightTotal,
+    mining = false,
+    editableFields = null,
+    educationLevels = [],
+    documentTypes = [],
 }: Props) {
     const form = useForm<VacancyFormData>(initial);
+    // Fase 2B: con la vacante publicada solo se envían y editan los campos
+    // permitidos; el servidor rechaza cualquier otro.
+    const locked = (field: string) =>
+        editableFields !== null && !editableFields.includes(field);
+    const criteriaLocked = editableFields !== null;
     const errors = form.errors as Record<string, string | undefined>;
     const totalWeight = form.data.criteria.reduce(
         (sum, criterion) => sum + (Number.parseFloat(criterion.weight) || 0),
@@ -165,6 +252,18 @@ export function VacancyForm({
         if (mode === 'create') {
             form.post(VacancyController.store.url());
         } else if (vacancyId !== undefined) {
+            if (editableFields !== null) {
+                form.transform(
+                    (data) =>
+                        Object.fromEntries(
+                            editableFields.map((field) => [
+                                field,
+                                data[field as keyof VacancyFormData],
+                            ]),
+                        ) as unknown as VacancyFormData,
+                );
+            }
+
             form.put(VacancyController.update.url(vacancyId));
         }
     };
@@ -206,12 +305,27 @@ export function VacancyForm({
 
     return (
         <form onSubmit={submit} className="space-y-6" data-cy="vacancy-form">
+            {editableFields !== null && (
+                <p
+                    className="bg-tone-info text-tone-info-foreground ring-tone-info-edge rounded-lg px-4 py-3 text-sm ring-1 ring-inset"
+                    data-cy="vacancy-published-rules"
+                >
+                    La vacante ya está publicada: solo se pueden cambiar la
+                    descripción y la fecha límite de postulación. El cargo, el
+                    área, los requisitos y los criterios quedan fijos porque se
+                    evalúa con ellos a quienes postularon.
+                </p>
+            )}
             <Section
                 title="Datos de la convocatoria"
-                description="Configuración pública de la vacante (RF-06)."
+                description={
+                    mining
+                        ? 'Cargo, área, ubicación, descripción y fecha límite.'
+                        : 'Configuración pública de la vacante (RF-06).'
+                }
                 contentClassName="grid gap-5 px-5 py-5 md:grid-cols-2"
             >
-                {mode === 'create' && (
+                {mode === 'create' && !mining && (
                     <FormField
                         label="Requerimiento aprobado"
                         htmlFor="job_request_id"
@@ -234,18 +348,31 @@ export function VacancyForm({
                     </FormField>
                 )}
                 <FormField
-                    label="Título"
+                    label={mining ? 'Cargo' : 'Título'}
                     htmlFor="title"
                     error={errors.title}
-                    className="md:col-span-2"
+                    className={mining ? undefined : 'md:col-span-2'}
                 >
                     <Input
                         id="title"
                         value={form.data.title}
+                        disabled={locked('title')}
                         onChange={(e) => setField('title', e.target.value)}
                         data-cy="vacancy-title"
                     />
                 </FormField>
+                {mining && (
+                    <FormField label="Área" htmlFor="area" error={errors.area}>
+                        <Input
+                            id="area"
+                            value={form.data.area}
+                            disabled={locked('area')}
+                            placeholder="Ej. Operaciones Mina"
+                            onChange={(e) => setField('area', e.target.value)}
+                            data-cy="vacancy-area"
+                        />
+                    </FormField>
+                )}
                 <FormField
                     label="Descripción pública"
                     htmlFor="summary"
@@ -261,13 +388,14 @@ export function VacancyForm({
                     />
                 </FormField>
                 <FormField
-                    label="Lugar de trabajo"
+                    label={mining ? 'Ubicación' : 'Lugar de trabajo'}
                     htmlFor="location"
                     error={errors.location}
                 >
                     <Input
                         id="location"
                         value={form.data.location}
+                        disabled={locked('location')}
                         onChange={(e) => setField('location', e.target.value)}
                         data-cy="vacancy-location"
                     />
@@ -280,6 +408,7 @@ export function VacancyForm({
                     <NativeSelect
                         id="contract_type"
                         value={form.data.contract_type}
+                        disabled={locked('contract_type')}
                         onChange={(e) =>
                             setField('contract_type', e.target.value)
                         }
@@ -299,6 +428,7 @@ export function VacancyForm({
                         min={1}
                         max={50}
                         value={form.data.positions}
+                        disabled={locked('positions')}
                         onChange={(e) => setField('positions', e.target.value)}
                         data-cy="vacancy-positions"
                     />
@@ -313,6 +443,7 @@ export function VacancyForm({
                             id="opens_at"
                             type="date"
                             value={form.data.opens_at}
+                            disabled={locked('opens_at')}
                             onChange={(e) =>
                                 setField('opens_at', e.target.value)
                             }
@@ -320,9 +451,14 @@ export function VacancyForm({
                         />
                     </FormField>
                     <FormField
-                        label="Cierre de postulaciones"
+                        label={
+                            mining
+                                ? 'Fecha límite de postulación'
+                                : 'Cierre de postulaciones'
+                        }
                         htmlFor="closes_at"
                         error={errors.closes_at}
+                        required={mining}
                     >
                         <Input
                             id="closes_at"
@@ -335,32 +471,38 @@ export function VacancyForm({
                         />
                     </FormField>
                 </div>
-                <FormField
-                    label="Plazo objetivo del proceso (opcional)"
-                    htmlFor="target_completion_at"
-                    error={errors.target_completion_at}
-                    hint="Fecha límite para cerrar la selección. Debe ser posterior al cierre de postulaciones y no podrá modificarse una vez publicada la vacante."
-                >
-                    <Input
-                        id="target_completion_at"
-                        type="datetime-local"
-                        min={
-                            form.data.closes_at
-                                ? `${form.data.closes_at}T00:01`
-                                : undefined
-                        }
-                        value={form.data.target_completion_at}
-                        onChange={(e) =>
-                            setField('target_completion_at', e.target.value)
-                        }
-                        data-cy="vacancy-target-completion-at"
-                    />
-                </FormField>
+                {!mining && (
+                    <FormField
+                        label="Plazo objetivo del proceso (opcional)"
+                        htmlFor="target_completion_at"
+                        error={errors.target_completion_at}
+                        hint="Fecha límite para cerrar la selección. Debe ser posterior al cierre de postulaciones y no podrá modificarse una vez publicada la vacante."
+                    >
+                        <Input
+                            id="target_completion_at"
+                            type="datetime-local"
+                            min={
+                                form.data.closes_at
+                                    ? `${form.data.closes_at}T00:01`
+                                    : undefined
+                            }
+                            value={form.data.target_completion_at}
+                            onChange={(e) =>
+                                setField('target_completion_at', e.target.value)
+                            }
+                            data-cy="vacancy-target-completion-at"
+                        />
+                    </FormField>
+                )}
             </Section>
 
             <Section
-                title="Perfil del puesto"
-                description="Requisitos y funciones del puesto (RF-05)."
+                title={mining ? 'Requisitos del puesto' : 'Perfil del puesto'}
+                description={
+                    mining
+                        ? 'Formación, experiencia, funciones y competencias requeridas.'
+                        : 'Requisitos y funciones del puesto (RF-05).'
+                }
                 contentClassName="grid gap-5 px-5 py-5 md:grid-cols-2"
             >
                 <FormField
@@ -371,6 +513,7 @@ export function VacancyForm({
                     <Input
                         id="profile-education"
                         value={form.data.profile.education}
+                        disabled={locked('profile')}
                         onChange={(e) =>
                             setProfile('education', e.target.value)
                         }
@@ -385,6 +528,7 @@ export function VacancyForm({
                     <Input
                         id="profile-experience"
                         value={form.data.profile.experience}
+                        disabled={locked('profile')}
                         onChange={(e) =>
                             setProfile('experience', e.target.value)
                         }
@@ -400,6 +544,7 @@ export function VacancyForm({
                         id="profile-functions"
                         rows={4}
                         value={form.data.profile.functions}
+                        disabled={locked('profile')}
                         onChange={(e) =>
                             setProfile('functions', e.target.value)
                         }
@@ -415,6 +560,7 @@ export function VacancyForm({
                         id="profile-competencies"
                         rows={4}
                         value={form.data.profile.competencies}
+                        disabled={locked('profile')}
                         onChange={(e) =>
                             setProfile('competencies', e.target.value)
                         }
@@ -423,9 +569,28 @@ export function VacancyForm({
                 </FormField>
             </Section>
 
+            {mining && (
+                <VacancyFilterFields
+                    value={form.data.filter}
+                    onChange={(filter) => form.setData('filter', filter)}
+                    educationLevels={educationLevels}
+                    documentTypes={documentTypes}
+                    errors={errors}
+                    locked={criteriaLocked}
+                />
+            )}
+
             <Section
-                title="Criterios de evaluación y ponderaciones"
-                description="Cada criterio se califica en su rango y aporta según su ponderación al puntaje del ranking (RF-05 y RF-20)."
+                title={
+                    mining
+                        ? 'Criterios de la evaluación inicial'
+                        : 'Criterios de evaluación y ponderaciones'
+                }
+                description={
+                    mining
+                        ? 'RR. HH. califica cada criterio en su rango durante la evaluación inicial. Los puntajes apoyan la decisión de preselección; no la toman.'
+                        : 'Cada criterio se califica en su rango y aporta según su ponderación al puntaje del ranking (RF-05 y RF-20).'
+                }
                 actions={
                     <span
                         data-cy="weight-total"
@@ -463,6 +628,7 @@ export function VacancyForm({
                                 aria-label="Nombre del criterio"
                                 placeholder="Nombre del criterio"
                                 value={criterion.name}
+                                disabled={criteriaLocked}
                                 onChange={(e) =>
                                     setCriterion(index, 'name', e.target.value)
                                 }
@@ -471,6 +637,7 @@ export function VacancyForm({
                             <NativeSelect
                                 aria-label="Etapa"
                                 value={criterion.stage}
+                                disabled={criteriaLocked || mining}
                                 onChange={(e) =>
                                     setCriterion(index, 'stage', e.target.value)
                                 }
@@ -479,6 +646,7 @@ export function VacancyForm({
                             />
                             <Input
                                 aria-label="Ponderación"
+                                disabled={criteriaLocked}
                                 type="number"
                                 step="0.01"
                                 min="0"
@@ -494,6 +662,7 @@ export function VacancyForm({
                             />
                             <Input
                                 aria-label="Puntaje mínimo"
+                                disabled={criteriaLocked}
                                 type="number"
                                 step="0.01"
                                 min="0"
@@ -509,6 +678,7 @@ export function VacancyForm({
                             />
                             <Input
                                 aria-label="Puntaje máximo"
+                                disabled={criteriaLocked}
                                 type="number"
                                 step="0.01"
                                 min="0"
@@ -527,6 +697,7 @@ export function VacancyForm({
                                 variant="ghost"
                                 size="icon"
                                 aria-label="Quitar criterio"
+                                disabled={criteriaLocked}
                                 onClick={() =>
                                     form.setData(
                                         'criteria',
@@ -558,6 +729,7 @@ export function VacancyForm({
                     type="button"
                     variant="outline"
                     size="sm"
+                    disabled={criteriaLocked}
                     onClick={() =>
                         form.setData('criteria', [
                             ...form.data.criteria,
@@ -605,7 +777,9 @@ export function VacancyForm({
                     {form.processing && <Spinner />}
                     {mode === 'create'
                         ? 'Registrar vacante'
-                        : 'Guardar configuración'}
+                        : editableFields !== null
+                          ? 'Guardar cambios'
+                          : 'Guardar configuración'}
                 </Button>
             </div>
         </form>

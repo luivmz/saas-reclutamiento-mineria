@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ApplicationFlow;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\ApplicationStageHistory;
@@ -49,6 +50,19 @@ class ApplicationFactory extends Factory
     public function forCandidate(User $candidate): static
     {
         return $this->state(fn () => ['candidate_id' => $candidate->id]);
+    }
+
+    /**
+     * Fase 2B: application of the mining flow (Postulado → En evaluación inicial → Preseleccionado / No preseleccionado).
+     */
+    public function mining(): static
+    {
+        return $this->state(fn () => ['flujo' => ApplicationFlow::Mining]);
+    }
+
+    public function inInitialEvaluation(): static
+    {
+        return $this->mining()->state(fn () => ['status' => ApplicationStatus::InitialEvaluation]);
     }
 
     public function shortlisted(): static

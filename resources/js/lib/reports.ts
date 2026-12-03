@@ -44,6 +44,8 @@ export type ReportFilterForm = {
     hasta: string;
     vacante: string;
     estado: string;
+    /** Lote funcional (R-22): corte por postulante. */
+    postulante?: string;
 };
 
 /** Parámetros de consulta: solo los filtros con valor, con los nombres que valida el servidor. */

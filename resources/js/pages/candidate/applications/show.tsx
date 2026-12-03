@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
-import { ExternalLink } from 'lucide-react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { ExternalLink, Upload } from 'lucide-react';
+import CandidateApplicationDocumentController from '@/actions/App/Http/Controllers/Candidates/CandidateApplicationDocumentController';
 import CandidateApplicationController from '@/actions/App/Http/Controllers/Candidates/CandidateApplicationController';
 import {
     DetailList,
@@ -7,12 +8,20 @@ import {
     PageHeader,
     Section,
 } from '@/components/page';
+import { ApplicationDocuments } from '@/components/applications/screening-panel';
+import { FormField } from '@/components/form-controls';
+import InputError from '@/components/input-error';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/format';
 import { show as jobsShow } from '@/routes/jobs';
 import { index as notificationsIndex } from '@/routes/notifications';
-import type { JobApplication, Presented } from '@/types';
+import type {
+    ApplicationDocumentItem,
+    JobApplication,
+    Presented,
+} from '@/types';
 
 type TimelineEntry = { id: number; to: Presented; created_at: string };
 
@@ -31,11 +40,22 @@ export default function MyApplicationShow({
     application,
     timeline,
     convocations,
+    documents = [],
+    documentUpload = null,
 }: {
     application: JobApplication;
     timeline: TimelineEntry[];
     convocations: Convocation[];
+    /** Lote funcional (R-15, R-16): documentos propios de la postulación. */
+    documents?: ApplicationDocumentItem[];
+    documentUpload?: {
+        types: Presented[];
+        formats: string;
+        maxSize: string;
+    } | null;
 }) {
+    const { flujoMinero } = usePage().props;
+
     return (
         <>
             <Head title={`Postulación ${application.code}`} />
@@ -130,59 +150,172 @@ export default function MyApplicationShow({
                     </Section>
                 </div>
 
-                <Section
-                    title="Evaluaciones y entrevistas"
-                    description="Las que Recursos Humanos programe para esta postulación, con su fecha, modalidad e indicaciones."
-                    data-cy="candidate-convocations"
-                >
-                    <div className="space-y-3">
-                        {convocations.length === 0 ? (
-                            <p
-                                className="text-muted-foreground text-sm"
-                                data-cy="convocations-empty"
-                            >
-                                Aún no tiene evaluaciones ni entrevistas
-                                programadas. No es un error: aparecerán aquí
-                                cuando se programen, y también recibirá el aviso
-                                en Notificaciones.
-                            </p>
-                        ) : (
-                            convocations.map((convocation) => (
-                                <article
-                                    key={convocation.key}
-                                    className="space-y-2 rounded-lg border p-4 text-sm"
-                                    data-cy="convocation-item"
-                                >
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <h3 className="font-medium">
-                                            {convocation.title}
-                                        </h3>
-                                        <StatusBadge
-                                            status={convocation.status}
-                                        />
-                                    </div>
-                                    <p>
-                                        {formatDateTime(
-                                            convocation.scheduled_at,
-                                        )}
-                                        {convocation.duration_minutes
-                                            ? `, ${convocation.duration_minutes} minutos`
-                                            : ''}
-                                    </p>
-                                    <p className="text-muted-foreground">
-                                        {convocation.modality},{' '}
-                                        {convocation.location}
-                                    </p>
-                                    {convocation.instructions && (
-                                        <p className="bg-surface rounded-md px-3 py-2 leading-relaxed">
-                                            {convocation.instructions}
-                                        </p>
+                {flujoMinero && (
+                    <Section
+                        title="Documentos de su postulación"
+                        description="Los documentos que adjuntó, además de su CV. Solo los ven usted y Recursos Humanos de la organización."
+                        data-cy="candidate-documents"
+                    >
+                        <div className="space-y-5">
+                            <ApplicationDocuments
+                                documents={documents}
+                                emptyText="Todavía no adjuntó documentos además de su CV."
+                            />
+                            {documentUpload ? (
+                                <Form
+                                    {...CandidateApplicationDocumentController.form(
+                                        application.id,
                                     )}
-                                </article>
-                            ))
-                        )}
-                    </div>
-                </Section>
+                                    options={{ preserveScroll: true }}
+                                    resetOnSuccess
+                                    className="grid gap-4 border-t pt-5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:items-end"
+                                    data-cy="candidate-document-form"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <FormField
+                                                label="Tipo de documento"
+                                                htmlFor="documento-tipo"
+                                                error={errors.tipo}
+                                            >
+                                                <select
+                                                    id="documento-tipo"
+                                                    name="tipo"
+                                                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                                                    defaultValue=""
+                                                    data-cy="candidate-document-type"
+                                                >
+                                                    <option value="" disabled>
+                                                        Elija el tipo
+                                                    </option>
+                                                    {documentUpload.types.map(
+                                                        (type) => (
+                                                            <option
+                                                                key={type.value}
+                                                                value={
+                                                                    type.value
+                                                                }
+                                                            >
+                                                                {type.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </FormField>
+                                            <FormField
+                                                label="Archivo"
+                                                htmlFor="documento-archivo"
+                                                error={errors.archivo}
+                                                hint={`${documentUpload.formats}, hasta ${documentUpload.maxSize}.`}
+                                            >
+                                                <input
+                                                    id="documento-archivo"
+                                                    name="archivo"
+                                                    type="file"
+                                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                                    className="file:bg-secondary file:text-secondary-foreground w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                                                    data-cy="candidate-document-file"
+                                                />
+                                            </FormField>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                                data-cy="candidate-document-submit"
+                                            >
+                                                {processing ? (
+                                                    <Spinner />
+                                                ) : (
+                                                    <Upload aria-hidden="true" />
+                                                )}
+                                                Adjuntar
+                                            </Button>
+                                            <InputError
+                                                className="sm:col-span-3"
+                                                message={
+                                                    (
+                                                        errors as Record<
+                                                            string,
+                                                            string | undefined
+                                                        >
+                                                    ).documento ??
+                                                    (
+                                                        errors as Record<
+                                                            string,
+                                                            string | undefined
+                                                        >
+                                                    ).workflow
+                                                }
+                                            />
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-muted-foreground text-xs">
+                                    Puede adjuntar documentos mientras su
+                                    postulación está registrada, antes de que
+                                    Recursos Humanos inicie la evaluación
+                                    inicial.
+                                </p>
+                            )}
+                        </div>
+                    </Section>
+                )}
+
+                {!flujoMinero && (
+                    <Section
+                        title="Evaluaciones y entrevistas"
+                        description="Las que Recursos Humanos programe para esta postulación, con su fecha, modalidad e indicaciones."
+                        data-cy="candidate-convocations"
+                    >
+                        <div className="space-y-3">
+                            {convocations.length === 0 ? (
+                                <p
+                                    className="text-muted-foreground text-sm"
+                                    data-cy="convocations-empty"
+                                >
+                                    Aún no tiene evaluaciones ni entrevistas
+                                    programadas. No es un error: aparecerán aquí
+                                    cuando se programen, y también recibirá el
+                                    aviso en Notificaciones.
+                                </p>
+                            ) : (
+                                convocations.map((convocation) => (
+                                    <article
+                                        key={convocation.key}
+                                        className="space-y-2 rounded-lg border p-4 text-sm"
+                                        data-cy="convocation-item"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <h3 className="font-medium">
+                                                {convocation.title}
+                                            </h3>
+                                            <StatusBadge
+                                                status={convocation.status}
+                                            />
+                                        </div>
+                                        <p>
+                                            {formatDateTime(
+                                                convocation.scheduled_at,
+                                            )}
+                                            {convocation.duration_minutes
+                                                ? `, ${convocation.duration_minutes} minutos`
+                                                : ''}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {convocation.modality},{' '}
+                                            {convocation.location}
+                                        </p>
+                                        {convocation.instructions && (
+                                            <p className="bg-surface rounded-md px-3 py-2 leading-relaxed">
+                                                {convocation.instructions}
+                                            </p>
+                                        )}
+                                    </article>
+                                ))
+                            )}
+                        </div>
+                    </Section>
+                )}
             </PageContainer>
         </>
     );

@@ -23,16 +23,19 @@ class RecruitmentReportController extends Controller
         [$from, $to] = $request->period();
         $vacancyId = $request->vacancyId();
         $status = $request->status();
+        $candidateId = $request->candidateId();
 
         return Inertia::render('reports/index', [
-            ...$reports->generate($organizationId, $from, $to, $vacancyId, $status),
+            ...$reports->generate($organizationId, $from, $to, $vacancyId, $status, $candidateId),
             'filters' => [
                 'desde' => $from->toDateString(),
                 'hasta' => $to->toDateString(),
                 'vacante' => $vacancyId === null ? null : (string) $vacancyId,
                 'estado' => $status?->value,
+                'postulante' => $candidateId === null ? null : (string) $candidateId,
             ],
             'vacancies' => $reports->vacancyOptions($organizationId),
+            'candidates' => $reports->candidateOptions($organizationId),
             'statuses' => ApplicationStatus::options(),
         ]);
     }

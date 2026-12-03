@@ -13,6 +13,8 @@ declare module '@inertiajs/core' {
             auth: Auth;
             notifications: { unread: number };
             sidebarOpen: boolean;
+            /** Fase 2B: versión minera de El Castor (el servidor la impone). */
+            flujoMinero: boolean;
             [key: string]: unknown;
         };
     }

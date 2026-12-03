@@ -1,3 +1,11 @@
+// Lote funcional: en la versión minera el portal ofrece solo convocatorias del flujo minero; la convocatoria publicada
+// y la que ya no recibe postulaciones son las de CastorDemoFlowSeeder. El modo heredado conserva las suyas.
+const mining = Cypress.env('CASTOR_FLUJO_MINERO') !== false;
+const publishedCall = (demo) =>
+    mining ? demo.mining.vacancies.main : demo.vacancies.published;
+const closedCall = (demo) =>
+    mining ? demo.mining.vacancies.receptionClosed : demo.vacancies.closed;
+
 /**
  * E2E-27 · Lote 2 de UX: portada para postulantes, requisitos antes del
  * registro, cabecera pública en móvil y continuidad de la convocatoria.
@@ -22,7 +30,7 @@ describe('E2E-27 · Continuidad de la convocatoria y portada para postulantes', 
     });
 
     it('acceso → convocatoria → perfil y CV → vuelta a la convocatoria, sin postular por nadie', function () {
-        const vacancy = this.demo.vacancies.published;
+        const vacancy = publishedCall(this.demo);
 
         cy.visit(`/empleos/${vacancy.id}`);
         cy.dataCy('application-requirements').should(
@@ -66,7 +74,13 @@ describe('E2E-27 · Continuidad de la convocatoria y portada para postulantes', 
             'href',
             '/notificaciones',
         );
-        cy.dataCy('convocations-empty').should('contain', 'No es un error');
+        // Lote funcional: la versión minera no tiene evaluaciones ni entrevistas que convocar; muestra en su lugar los
+        // documentos de la postulación.
+        if (mining) {
+            cy.dataCy('candidate-documents').should('be.visible');
+        } else {
+            cy.dataCy('convocations-empty').should('contain', 'No es un error');
+        }
 
         // Tras postular, el perfil ya no ofrece volver.
         cy.visit('/mi-perfil');
@@ -74,7 +88,7 @@ describe('E2E-27 · Continuidad de la convocatoria y portada para postulantes', 
     });
 
     it('el registro desde una convocatoria anuncia los requisitos y vuelve a ella', function () {
-        const vacancy = this.demo.vacancies.published;
+        const vacancy = publishedCall(this.demo);
 
         cy.visit(`/empleos/${vacancy.id}`);
         cy.dataCy('apply-register').click();
@@ -117,14 +131,14 @@ describe('E2E-27 · Continuidad de la convocatoria y portada para postulantes', 
     });
 
     it('una convocatoria cerrada no se ofrece como destino', function () {
-        cy.visit(`/login?convocatoria=${this.demo.vacancies.closed.id}`);
+        cy.visit(`/login?convocatoria=${closedCall(this.demo).id}`);
         cy.dataCy('return-notice').should('not.exist');
         entrarConFormulario(this.users.candidateNew);
         cy.location('pathname').should('eq', '/dashboard');
     });
 
     it('otros roles conservan su navegación', function () {
-        cy.visit(`/login?convocatoria=${this.demo.vacancies.published.id}`);
+        cy.visit(`/login?convocatoria=${publishedCall(this.demo).id}`);
         cy.dataCy('return-notice').should('be.visible');
         entrarConFormulario(this.users.hr);
         cy.location('pathname').should('eq', '/dashboard');
@@ -143,6 +157,25 @@ describe('E2E-27 · Continuidad de la convocatoria y portada para postulantes', 
             'contain',
             'PDF de hasta 5 MB',
         );
+        if (Cypress.env('CASTOR_FLUJO_MINERO') !== false) {
+            // Rediseño de El Castor: la portada minera explica el proceso real
+            // antes de los requisitos y no tiene la sección de roles heredados
+            // ni la nota de ML-01, que sigue apagado. Su cobertura propia está
+            // en E2E-35.
+            cy.dataCy('landing-process').then(($process) => {
+                cy.dataCy('landing-apply').then(($apply) => {
+                    expect(
+                        $process[0].compareDocumentPosition($apply[0]) &
+                            Node.DOCUMENT_POSITION_FOLLOWING,
+                    ).to.be.greaterThan(0);
+                });
+            });
+            cy.dataCy('landing-roles').should('not.exist');
+            cy.dataCy('landing-ml-note').should('not.exist');
+
+            return;
+        }
+
         // El contenido institucional sigue, después de cómo postular.
         cy.dataCy('landing-apply').then(($apply) => {
             cy.dataCy('landing-roles').then(($roles) => {

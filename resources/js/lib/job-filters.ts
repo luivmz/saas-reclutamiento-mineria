@@ -2,14 +2,20 @@ import type { JobCriteria, JobFilterOptions } from '@/types';
 
 export type CriterionKey = keyof JobCriteria;
 
-/** Los tres filtros, en el orden de los controles. La búsqueda va aparte. */
-export const FILTER_KEYS = ['organizacion', 'ubicacion', 'contrato'] as const;
+/** Los filtros, en el orden de los controles. La búsqueda va aparte. Fase 2B: área (R-07). */
+export const FILTER_KEYS = [
+    'organizacion',
+    'ubicacion',
+    'contrato',
+    'area',
+] as const;
 
 export const CRITERION_LABELS: Record<CriterionKey, string> = {
     q: 'Puesto',
     organizacion: 'Organización',
     ubicacion: 'Ubicación',
     contrato: 'Tipo de contrato',
+    area: 'Área',
 };
 
 /**
@@ -94,6 +100,14 @@ export function activeCriteria(
             key: 'contrato',
             label: CRITERION_LABELS.contrato,
             value: labelOf(options.contratos, criteria.contrato),
+        });
+    }
+
+    if (criteria.area !== null) {
+        active.push({
+            key: 'area',
+            label: CRITERION_LABELS.area,
+            value: criteria.area,
         });
     }
 

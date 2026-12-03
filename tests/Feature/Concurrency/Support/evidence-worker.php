@@ -9,7 +9,8 @@
  * Usage: php evidence-worker.php <label> <operation> <json payload>
  *   operations: close, register, link, unlink, review, correct, withdraw
  *
- * It refuses to run unless the effective database is the isolated test database.
+ * It refuses to run unless the effective database is the isolated test database: Tests\Support\IsolatedTestWorker
+ * checks the configuration before connecting and, once connected, that the server is the one the test validated.
  */
 
 use App\Enums\EvidenceSource;
@@ -24,6 +25,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Tests\Support\IsolatedTestWorker;
 
 require __DIR__.'/../../../../vendor/autoload.php';
 
@@ -38,12 +40,9 @@ $emit = function (string $event, array $data = []) use ($label): void {
     fflush(STDOUT);
 };
 
-$current = DB::selectOne('select current_database() as name')->name;
-
-if (app()->environment() !== 'testing' || DB::connection()->getDatabaseName() !== 'reclutamiento_testing' || $current !== 'reclutamiento_testing') {
-    $emit('abort', ['reason' => 'not the isolated test database', 'env' => app()->environment(), 'database' => $current]);
-    exit(3);
-}
+// Aborts (exit 3) before connecting if the configuration is missing or inconsistent, and after connecting if the
+// effective database or server is not the one the orchestrating test validated.
+$current = IsolatedTestWorker::verifyOrAbort($emit);
 
 DB::statement('set application_name = '.DB::getPdo()->quote((string) $payload['application_name']));
 

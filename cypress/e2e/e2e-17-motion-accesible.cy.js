@@ -205,7 +205,14 @@ describe('E2E-17 · El movimiento respeta el teclado y a quien lo reduce', () =>
         });
     });
 
-    it('el panel de riesgo aparece con una atenuación, sin latido ni alarma', () => {
+    it('el panel de riesgo aparece con una atenuación, sin latido ni alarma', function () {
+        // Fase 2B: el panel de riesgo (ML-01) está fuera de la versión minera:
+        // en la suite «castor» queda pendiente, a la vista, y lo ejecuta la
+        // suite «heredada».
+        if (Cypress.env('CASTOR_FLUJO_MINERO') !== false) {
+            this.skip();
+        }
+
         cy.loginAs('hr');
         cy.visit('/vacantes/2');
 

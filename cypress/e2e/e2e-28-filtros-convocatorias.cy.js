@@ -1,3 +1,20 @@
+// Lote funcional: en la versión minera el portal ofrece solo convocatorias del flujo minero (CastorDemoFlowSeeder); el
+// modo heredado conserva sus datos de ejemplo.
+const SAMPLE =
+    Cypress.env('CASTOR_FLUJO_MINERO') !== false
+        ? {
+              organization: 'El Castor',
+              location: 'Oficina Huancayo (ficticia)',
+              query: 'Recursos',
+              title: 'Asistente de Recursos Humanos',
+          }
+        : {
+              organization: 'Colegio Andino',
+              location: 'Huancayo, Junín',
+              query: 'Comunicación',
+              title: 'Docente de Comunicación',
+          };
+
 describe('RF-07 · Filtros del listado público de convocatorias', () => {
     before(() => cy.resetDatabase());
 
@@ -7,33 +24,33 @@ describe('RF-07 · Filtros del listado público de convocatorias', () => {
         cy.dataCy('jobs-first-page').should('be.visible');
         cy.dataCy('jobs-filter-organizacion')
             .find('option')
-            .contains('Colegio Andino')
+            .contains(SAMPLE.organization)
             .then(($option) => {
                 cy.dataCy('jobs-filter-organizacion').select($option.val());
             });
-        cy.dataCy('jobs-filter-ubicacion').select('Huancayo, Junín');
+        cy.dataCy('jobs-filter-ubicacion').select(SAMPLE.location);
         cy.dataCy('jobs-filter-contrato').select('tiempo_completo');
-        cy.dataCy('jobs-search').type('Comunicación{enter}');
+        cy.dataCy('jobs-search').type(`${SAMPLE.query}{enter}`);
         cy.dataCy('jobs-result-count').should('have.text', '1 convocatoria');
         cy.location('search').then((search) => {
             const params = new URLSearchParams(search);
             expect(params.has('page')).to.eq(false);
             expect(params.get('organizacion')).to.match(/^\d+$/);
-            expect(params.get('q')).to.eq('Comunicación');
-            expect(params.get('ubicacion')).to.eq('Huancayo, Junín');
+            expect(params.get('q')).to.eq(SAMPLE.query);
+            expect(params.get('ubicacion')).to.eq(SAMPLE.location);
             expect(params.get('contrato')).to.eq('tiempo_completo');
         });
         cy.reload();
-        cy.dataCy('jobs-search').should('have.value', 'Comunicación');
+        cy.dataCy('jobs-search').should('have.value', SAMPLE.query);
         cy.dataCy('jobs-filter-ubicacion').should(
             'have.value',
-            'Huancayo, Junín',
+            SAMPLE.location,
         );
         cy.dataCy('jobs-criterion').should('have.length', 4);
         cy.dataCy('job-card')
             .should('have.length', 1)
             .within(() => {
-                cy.contains('h2', 'Docente de Comunicación');
+                cy.contains('h2', SAMPLE.title);
                 [
                     'Ubicación',
                     'Tipo de contrato',
@@ -52,7 +69,7 @@ describe('RF-07 · Filtros del listado público de convocatorias', () => {
         cy.dataCy('jobs-filter-contrato').should('have.value', '');
         cy.dataCy('jobs-clear-filters').click();
         cy.dataCy('jobs-criterion').should('have.length', 1);
-        cy.dataCy('jobs-search').should('have.value', 'Comunicación');
+        cy.dataCy('jobs-search').should('have.value', SAMPLE.query);
         cy.get('[data-key="q"]').click();
         cy.location('search').should('eq', '');
         cy.dataCy('jobs-criterion').should('not.exist');
@@ -102,6 +119,12 @@ describe('RF-07 · Filtros del listado público de convocatorias', () => {
         cy.visit('/empleos?contrato=tiempo_completo&page=9');
         cy.dataCy('jobs-first-page').click();
         cy.location('search').should('eq', '?contrato=tiempo_completo');
-        cy.dataCy('deadline-passed').should('be.visible');
+        cy.dataCy('job-card').should('have.length.greaterThan', 0);
+        // Fase 2B (R-07): el portal minero lista solo convocatorias vigentes; el heredado conserva la vencida.
+        cy.dataCy('deadline-passed').should(
+            Cypress.env('CASTOR_FLUJO_MINERO') !== false
+                ? 'not.exist'
+                : 'be.visible',
+        );
     });
 });

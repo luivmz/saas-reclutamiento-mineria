@@ -1,4 +1,11 @@
-import { useId, type HTMLAttributes, type Key, type ReactNode } from 'react';
+import {
+    useId,
+    useRef,
+    type FocusEvent,
+    type HTMLAttributes,
+    type Key,
+    type ReactNode,
+} from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -89,6 +96,33 @@ export function DataTable<Row>({
     // limpio; lo que importa es que sea único por tabla montada, para que dos
     // tablas en la misma página no compartan los ids de sus encabezados.
     const scope = `dt${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+    const lastPointerDown = useRef(Number.NEGATIVE_INFINITY);
+
+    // Fase 2B (responsive): si la tabla se desplaza en horizontal dentro de su
+    // región, el control que recibe el foco por teclado se muestra entero (el
+    // navegador solo desplaza lo que no se ve en absoluto). Solo se mueve la
+    // región, en horizontal, y nunca tras una pulsación de ratón o táctil: el
+    // control no debe moverse entre la pulsación y el clic.
+    const revealFocusedControl = (event: FocusEvent<HTMLDivElement>) => {
+        const region = event.currentTarget;
+        const control = event.target;
+
+        if (
+            control === region ||
+            event.timeStamp - lastPointerDown.current < 1000
+        ) {
+            return;
+        }
+
+        const outer = region.getBoundingClientRect();
+        const inner = control.getBoundingClientRect();
+
+        if (inner.left < outer.left) {
+            region.scrollLeft -= outer.left - inner.left;
+        } else if (inner.right > outer.right) {
+            region.scrollLeft += inner.right - outer.right;
+        }
+    };
     const headerId = (key: string) => `${scope}-${key}`;
 
     return (
@@ -96,6 +130,10 @@ export function DataTable<Row>({
             role="region"
             aria-label={caption}
             tabIndex={0}
+            onPointerDownCapture={(event) => {
+                lastPointerDown.current = event.timeStamp;
+            }}
+            onFocusCapture={revealFocusedControl}
             className={cn(
                 'bg-card max-w-full overflow-x-auto rounded-xl md:border',
                 className,

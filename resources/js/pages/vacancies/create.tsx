@@ -15,7 +15,11 @@ type Props = {
     selectedJobRequestId: number | null;
     contractTypes: Presented[];
     stages: Presented[];
+    educationLevels: { value: string; label: string }[];
+    documentTypes: Presented[];
     requiredWeightTotal: number | null;
+    /** Fase 2B: versión minera, alta directa por RR. HH. */
+    mining: boolean;
 };
 
 export default function CreateVacancy({
@@ -23,7 +27,10 @@ export default function CreateVacancy({
     selectedJobRequestId,
     contractTypes,
     stages,
+    educationLevels,
+    documentTypes,
     requiredWeightTotal,
+    mining,
 }: Props) {
     const selected = jobRequests.find(
         (option) => option.id === selectedJobRequestId,
@@ -35,9 +42,13 @@ export default function CreateVacancy({
             <PageContainer className="max-w-4xl">
                 <PageHeader
                     title="Nueva vacante"
-                    description="Registre el perfil, los criterios de evaluación y la configuración de la convocatoria (RF-05 y RF-06)."
+                    description={
+                        mining
+                            ? 'Registre el cargo, el área, la ubicación, los requisitos, la fecha límite y los criterios de la evaluación inicial. Se guarda como borrador hasta publicarla.'
+                            : 'Registre el perfil, los criterios de evaluación y la configuración de la convocatoria (RF-05 y RF-06).'
+                    }
                 />
-                {jobRequests.length === 0 ? (
+                {!mining && jobRequests.length === 0 ? (
                     <EmptyState
                         icon={ClipboardList}
                         title="No hay requerimientos aprobados disponibles"
@@ -46,11 +57,18 @@ export default function CreateVacancy({
                 ) : (
                     <VacancyForm
                         mode="create"
-                        initial={initialVacancyData(undefined, selected)}
+                        initial={initialVacancyData(
+                            undefined,
+                            selected,
+                            mining,
+                        )}
                         jobRequests={jobRequests}
                         contractTypes={contractTypes}
                         stages={stages}
                         requiredWeightTotal={requiredWeightTotal}
+                        mining={mining}
+                        educationLevels={educationLevels}
+                        documentTypes={documentTypes}
                     />
                 )}
             </PageContainer>

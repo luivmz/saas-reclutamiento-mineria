@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Testing\E2eController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureE2eSupportEnabled;
 use App\Http\Middleware\EnsureExperimentalFeature;
+use App\Http\Middleware\EnsureLegacyFlowEnabled;
+use App\Http\Middleware\EnsureRoleOperatesInMiningFlow;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -34,16 +37,24 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // TrustProxies reads trustedproxy.proxies when handling the request, after configuration is loaded.
-        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_PROTO);
+        // Preparación del despliegue: from a declared proxy (TRUSTED_PROXIES, never a wildcard) also the client IP, so
+        // the login throttle (R-08) counts per client behind the TLS proxy of the server.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'experimental' => EnsureExperimentalFeature::class,
+            // Fase 2B: inherited operations outside the mining version (404 while the mining flow is on).
+            'flujo.heredado' => EnsureLegacyFlowEnabled::class,
         ]);
 
         $middleware->web(append: [
+            // Fase 2A: before sharing props, so a deactivated session never renders a page.
+            EnsureAccountIsActive::class,
+            // Fase 2B: inherited roles do not operate in the mining version.
+            EnsureRoleOperatesInMiningFlow::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

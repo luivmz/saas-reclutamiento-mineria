@@ -8,13 +8,14 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Sistema de diseño — Fase 18.
+ * Sistema de diseño — Fase 18; identidad de El Castor (rediseño minero).
  *
- * El producto es un expediente: un requerimiento que avanza por etapas, deja
- * rastro de quién hizo qué y termina en una decisión que firma una persona.
- * Por eso la tipografía es una superfamilia de documento (IBM Plex: serif para
- * los títulos, sans para la interfaz, mono para códigos y cifras) y el color se
- * gasta casi entero en comunicar estado, no en decorar.
+ * El producto es un expediente que avanza por etapas y deja rastro de quién
+ * hizo qué. La identidad es industrial: grafito y grises de roca, el cobre
+ * como color de marca y el ámbar de señalización como acento. Superfamilia
+ * IBM Plex: la condensada para títulos (`font-serif`, nombre que se conserva
+ * por compatibilidad), sans para la interfaz y mono para códigos y cifras. El
+ * color se gasta casi entero en comunicar estado, no en decorar.
  *
  * Regla de uso del color: los seis tonos `--tone-*` son el vocabulario de
  * estado de toda la aplicación. Ningún componente debe inventar colores de la
@@ -26,7 +27,9 @@
         'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
-    --font-serif: 'IBM Plex Serif', ui-serif, Georgia, serif;
+    --font-serif:
+        'IBM Plex Sans Condensed', 'IBM Plex Sans', ui-sans-serif, system-ui,
+        sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
     /*
@@ -133,127 +136,131 @@
 }
 
 :root {
-    /* Papel con un matiz frío: el fondo nunca es blanco puro, las tarjetas sí,
-       para que el contenido se levante sin necesidad de sombras. */
-    --background: oklch(0.979 0.004 228);
-    --foreground: oklch(0.238 0.019 235);
+    /* El Castor: grafito, blanco y grises cálidos de roca, con el cobre como
+       único color de marca. El fondo no es blanco puro; las tarjetas sí, para
+       que el contenido se levante sin sombras. */
+    --background: oklch(0.975 0.004 80);
+    --foreground: oklch(0.25 0.008 70);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.238 0.019 235);
-    --surface: oklch(0.962 0.006 228);
-    --surface-foreground: oklch(0.335 0.019 233);
+    --card-foreground: oklch(0.25 0.008 70);
+    --surface: oklch(0.955 0.005 80);
+    --surface-foreground: oklch(0.34 0.009 70);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.238 0.019 235);
-    /* Petróleo institucional. Es la marca y, a la vez, el tono de estado
-       «en curso»: reutilizarlo es deliberado, no una coincidencia. */
-    --primary: oklch(0.452 0.077 213);
-    --primary-foreground: oklch(0.985 0.004 213);
-    --secondary: oklch(0.944 0.008 228);
-    --secondary-foreground: oklch(0.31 0.021 230);
-    --muted: oklch(0.953 0.006 228);
-    --muted-foreground: oklch(0.503 0.017 233);
-    --accent: oklch(0.932 0.019 210);
-    --accent-foreground: oklch(0.335 0.055 210);
+    --popover-foreground: oklch(0.25 0.008 70);
+    /* Cobre. Es la marca y, a la vez, el tono de estado «en curso»: como
+       relleno lleva texto blanco (5.4:1) y como texto se lee sobre el papel
+       (5.1:1). */
+    --primary: oklch(0.5 0.13 48);
+    --primary-foreground: oklch(0.985 0.005 70);
+    --secondary: oklch(0.94 0.006 75);
+    --secondary-foreground: oklch(0.3 0.01 70);
+    --muted: oklch(0.95 0.005 75);
+    --muted-foreground: oklch(0.49 0.012 70);
+    --accent: oklch(0.94 0.028 70);
+    --accent-foreground: oklch(0.36 0.08 52);
     --destructive: oklch(0.545 0.196 25);
     --destructive-foreground: oklch(0.985 0.005 25);
-    --border: oklch(0.903 0.007 228);
-    --input: oklch(0.878 0.009 228);
-    --ring: oklch(0.544 0.083 213);
-    --chart-1: oklch(0.452 0.077 213);
+    --border: oklch(0.895 0.006 75);
+    --input: oklch(0.86 0.008 75);
+    --ring: oklch(0.6 0.15 58);
+    --chart-1: oklch(0.5 0.13 48);
     --chart-2: oklch(0.585 0.112 155);
-    --chart-3: oklch(0.672 0.132 72);
+    --chart-3: oklch(0.7 0.14 85);
     --chart-4: oklch(0.523 0.122 258);
-    --chart-5: oklch(0.575 0.168 25);
-    --radius: 0.5rem;
+    --chart-5: oklch(0.45 0.012 70);
+    --radius: 0.375rem;
 
-    --tone-neutral: oklch(0.951 0.006 228);
-    --tone-neutral-foreground: oklch(0.412 0.017 233);
-    --tone-neutral-edge: oklch(0.882 0.009 228);
+    --tone-neutral: oklch(0.948 0.006 75);
+    --tone-neutral-foreground: oklch(0.41 0.012 70);
+    --tone-neutral-edge: oklch(0.88 0.008 75);
     --tone-info: oklch(0.955 0.023 250);
     --tone-info-foreground: oklch(0.432 0.118 254);
     --tone-info-edge: oklch(0.878 0.049 250);
-    --tone-primary: oklch(0.949 0.024 210);
-    --tone-primary-foreground: oklch(0.392 0.073 211);
-    --tone-primary-edge: oklch(0.868 0.047 208);
+    --tone-primary: oklch(0.95 0.03 55);
+    --tone-primary-foreground: oklch(0.42 0.11 48);
+    --tone-primary-edge: oklch(0.86 0.06 55);
     --tone-success: oklch(0.951 0.036 155);
     --tone-success-foreground: oklch(0.406 0.086 155);
     --tone-success-edge: oklch(0.872 0.069 156);
-    --tone-warning: oklch(0.958 0.048 88);
-    --tone-warning-foreground: oklch(0.438 0.094 65);
-    --tone-warning-edge: oklch(0.882 0.088 85);
+    /* Amarillo de señalización, más verde que el cobre para no confundirse con
+       la marca. */
+    --tone-warning: oklch(0.962 0.055 95);
+    --tone-warning-foreground: oklch(0.43 0.09 80);
+    --tone-warning-edge: oklch(0.88 0.1 95);
     --tone-danger: oklch(0.952 0.026 22);
     --tone-danger-foreground: oklch(0.462 0.158 26);
     --tone-danger-edge: oklch(0.878 0.055 22);
 
-    /* La barra lateral es el escritorio y el contenido, la hoja apoyada
-       encima. De ahí que en modo claro también sea oscura. */
-    --sidebar: oklch(0.262 0.031 222);
-    --sidebar-foreground: oklch(0.935 0.008 220);
-    --sidebar-primary: oklch(0.708 0.089 205);
-    --sidebar-primary-foreground: oklch(0.195 0.028 218);
-    --sidebar-accent: oklch(0.338 0.036 218);
-    --sidebar-accent-foreground: oklch(0.975 0.005 220);
-    --sidebar-border: oklch(0.348 0.031 220);
-    --sidebar-ring: oklch(0.672 0.079 205);
+    /* La barra lateral es grafito también en modo claro, con el ámbar de
+       señalización como acento: es el «tablero» desde el que se opera. */
+    --sidebar: oklch(0.235 0.008 65);
+    --sidebar-foreground: oklch(0.93 0.006 75);
+    --sidebar-primary: oklch(0.79 0.15 72);
+    --sidebar-primary-foreground: oklch(0.22 0.012 65);
+    --sidebar-accent: oklch(0.31 0.01 65);
+    --sidebar-accent-foreground: oklch(0.975 0.005 75);
+    --sidebar-border: oklch(0.33 0.008 65);
+    --sidebar-ring: oklch(0.76 0.14 72);
 }
 
 .dark {
-    --background: oklch(0.192 0.015 232);
-    --foreground: oklch(0.941 0.006 228);
-    --card: oklch(0.232 0.017 230);
-    --card-foreground: oklch(0.941 0.006 228);
-    --surface: oklch(0.268 0.017 230);
-    --surface-foreground: oklch(0.878 0.008 228);
-    --popover: oklch(0.232 0.017 230);
-    --popover-foreground: oklch(0.941 0.006 228);
-    --primary: oklch(0.731 0.083 201);
-    --primary-foreground: oklch(0.196 0.031 209);
-    --secondary: oklch(0.285 0.018 230);
-    --secondary-foreground: oklch(0.925 0.007 228);
-    --muted: oklch(0.278 0.017 230);
-    --muted-foreground: oklch(0.708 0.014 230);
-    --accent: oklch(0.318 0.029 210);
-    --accent-foreground: oklch(0.932 0.021 205);
+    --background: oklch(0.185 0.006 65);
+    --foreground: oklch(0.94 0.006 75);
+    --card: oklch(0.225 0.007 65);
+    --card-foreground: oklch(0.94 0.006 75);
+    --surface: oklch(0.26 0.008 65);
+    --surface-foreground: oklch(0.87 0.008 75);
+    --popover: oklch(0.225 0.007 65);
+    --popover-foreground: oklch(0.94 0.006 75);
+    /* En oscuro la marca pasa al ámbar, con texto grafito encima. */
+    --primary: oklch(0.78 0.145 68);
+    --primary-foreground: oklch(0.21 0.02 60);
+    --secondary: oklch(0.28 0.008 65);
+    --secondary-foreground: oklch(0.92 0.006 75);
+    --muted: oklch(0.27 0.007 65);
+    --muted-foreground: oklch(0.72 0.01 75);
+    --accent: oklch(0.31 0.03 65);
+    --accent-foreground: oklch(0.92 0.04 75);
     /* Fase 21: el rojo de relleno se oscurece para que el blanco encima
-       pase 4.5:1 (antes 4.14:1). El rojo como texto usa el tono de
-       peligro, que existe justamente para eso. */
+       pase 4.5:1. El rojo como texto usa el tono de peligro. */
     --destructive: oklch(0.56 0.19 25);
     --destructive-foreground: oklch(0.975 0.008 25);
-    --border: oklch(0.322 0.016 230);
-    --input: oklch(0.362 0.017 230);
-    --ring: oklch(0.612 0.073 207);
-    --chart-1: oklch(0.731 0.083 201);
+    --border: oklch(0.32 0.007 65);
+    --input: oklch(0.36 0.008 65);
+    --ring: oklch(0.72 0.13 68);
+    --chart-1: oklch(0.78 0.145 68);
     --chart-2: oklch(0.712 0.118 155);
-    --chart-3: oklch(0.782 0.132 75);
+    --chart-3: oklch(0.84 0.13 95);
     --chart-4: oklch(0.672 0.122 262);
-    --chart-5: oklch(0.682 0.158 25);
+    --chart-5: oklch(0.7 0.012 75);
 
-    --tone-neutral: oklch(0.302 0.015 230);
-    --tone-neutral-foreground: oklch(0.812 0.011 230);
-    --tone-neutral-edge: oklch(0.382 0.016 230);
+    --tone-neutral: oklch(0.3 0.007 65);
+    --tone-neutral-foreground: oklch(0.82 0.01 75);
+    --tone-neutral-edge: oklch(0.38 0.008 65);
     --tone-info: oklch(0.302 0.048 252);
     --tone-info-foreground: oklch(0.832 0.076 250);
     --tone-info-edge: oklch(0.402 0.072 252);
-    --tone-primary: oklch(0.305 0.042 208);
-    --tone-primary-foreground: oklch(0.842 0.062 203);
-    --tone-primary-edge: oklch(0.408 0.058 207);
+    --tone-primary: oklch(0.31 0.05 55);
+    --tone-primary-foreground: oklch(0.86 0.08 65);
+    --tone-primary-edge: oklch(0.42 0.07 55);
     --tone-success: oklch(0.302 0.052 156);
     --tone-success-foreground: oklch(0.832 0.092 157);
     --tone-success-edge: oklch(0.402 0.072 156);
-    --tone-warning: oklch(0.312 0.058 78);
-    --tone-warning-foreground: oklch(0.858 0.098 85);
-    --tone-warning-edge: oklch(0.418 0.078 78);
+    --tone-warning: oklch(0.32 0.06 95);
+    --tone-warning-foreground: oklch(0.88 0.11 95);
+    --tone-warning-edge: oklch(0.43 0.08 95);
     --tone-danger: oklch(0.312 0.072 24);
     --tone-danger-foreground: oklch(0.832 0.092 24);
     --tone-danger-edge: oklch(0.418 0.108 24);
 
-    --sidebar: oklch(0.158 0.015 232);
-    --sidebar-foreground: oklch(0.921 0.007 228);
-    --sidebar-primary: oklch(0.731 0.083 201);
-    --sidebar-primary-foreground: oklch(0.182 0.026 214);
-    --sidebar-accent: oklch(0.272 0.023 224);
-    --sidebar-accent-foreground: oklch(0.958 0.006 228);
-    --sidebar-border: oklch(0.288 0.018 226);
-    --sidebar-ring: oklch(0.612 0.073 207);
+    --sidebar: oklch(0.155 0.006 65);
+    --sidebar-foreground: oklch(0.92 0.006 75);
+    --sidebar-primary: oklch(0.78 0.145 68);
+    --sidebar-primary-foreground: oklch(0.2 0.015 60);
+    --sidebar-accent: oklch(0.26 0.009 65);
+    --sidebar-accent-foreground: oklch(0.96 0.005 75);
+    --sidebar-border: oklch(0.28 0.008 65);
+    --sidebar-ring: oklch(0.72 0.13 68);
 }
 
 @layer base {
@@ -291,6 +298,40 @@
        columna: sin ancho tabular el ojo no puede compararlas. */
     table {
         font-variant-numeric: tabular-nums;
+    }
+}
+
+/*
+ * El Castor (rediseño minero). Superficies de marca, solo decoración: ningún
+ * texto depende de ellas para su contraste, porque el color de fondo es opaco.
+ *
+ * `.castor-band`: banda grafito de la portada, las cabeceras públicas y el
+ * acceso. Es igual en claro y en oscuro: es la superficie «de faena» de la
+ * marca. Lleva curvas de nivel muy tenues y una luz ámbar arriba a la derecha.
+ * `.castor-hazard`: franja de señalización (ámbar y grafito) para rematar una
+ * banda; se usa con `aria-hidden`.
+ */
+@layer components {
+    .castor-band {
+        --band: oklch(0.215 0.007 65);
+        background-color: var(--band);
+        color: oklch(0.965 0.004 75);
+        background-image:
+            radial-gradient(
+                55% 85% at 88% 0%,
+                oklch(0.78 0.145 68 / 0.16),
+                transparent 70%
+            ),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M0 20C40 5 80 35 120 20S200 5 240 20'/%3E%3Cpath d='M0 50C40 35 80 65 120 50S200 35 240 50'/%3E%3Cpath d='M0 80C40 65 80 95 120 80S200 65 240 80'/%3E%3Cpath d='M0 110C40 95 80 125 120 110S200 95 240 110'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .castor-hazard {
+        height: 6px;
+        background-image: repeating-linear-gradient(
+            -45deg,
+            oklch(0.79 0.15 72) 0 12px,
+            oklch(0.215 0.007 65) 12px 24px
+        );
     }
 }
 

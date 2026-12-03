@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
 
 export default function AuthLayout({
@@ -9,8 +10,15 @@ export default function AuthLayout({
     description?: string;
     children: React.ReactNode;
 }) {
+    const { flujoMinero, name } = usePage().props;
+
     return (
-        <AuthLayoutTemplate title={title} description={description}>
+        <AuthLayoutTemplate
+            title={title}
+            description={description}
+            mining={flujoMinero}
+            name={name}
+        >
             {children}
         </AuthLayoutTemplate>
     );

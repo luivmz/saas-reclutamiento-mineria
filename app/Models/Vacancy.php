@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\VacancyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,10 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $organization_id
- * @property int $job_request_id
+ * @property int|null $job_request_id
+ * @property string|null $area
+ * @property Carbon|null $reception_closed_at
+ * @property int|null $reception_closed_by
  * @property string $code
  * @property string $title
  * @property string $summary
@@ -40,13 +44,26 @@ use Illuminate\Support\Carbon;
  * @property string|null $closure_notes
  * @property-read JobRequest $jobRequest
  * @property-read JobProfile|null $profile
- * @property-read \Illuminate\Database\Eloquent\Collection<int, EvaluationCriterion> $criteria
+ * @property-read Collection<int, EvaluationCriterion> $criteria
  */
-#[Fillable(['title', 'summary', 'location', 'contract_type', 'positions', 'opens_at', 'closes_at', 'target_completion_at'])]
+#[Fillable(['title', 'area', 'summary', 'location', 'contract_type', 'positions', 'opens_at', 'closes_at', 'target_completion_at'])]
 class Vacancy extends Model
 {
     /** @use HasFactory<VacancyFactory> */
     use BelongsToOrganization, HasFactory;
+
+    /**
+     * Fase 2B columns start empty, as in the table; a model created in this process carries them under strict mode.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'area' => null,
+        'reception_closed_at' => null,
+        'reception_closed_by' => null,
+        'filter_criteria' => null,
+        'filter_version' => 0,
+    ];
 
     protected function casts(): array
     {
@@ -60,6 +77,10 @@ class Vacancy extends Model
             'target_completion_at' => 'datetime',
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
+            'reception_closed_at' => 'datetime',
+            // Lote funcional (R-18): criterios mínimos de filtro y su versión.
+            'filter_criteria' => 'array',
+            'filter_version' => 'integer',
         ];
     }
 
@@ -123,6 +144,30 @@ class Vacancy extends Model
     public function isClosed(): bool
     {
         return $this->status === VacancyStatus::Closed;
+    }
+
+    /**
+     * Fase 2B: created directly by RR. HH. (mining flow), without an inherited job request.
+     */
+    public function isDirect(): bool
+    {
+        return $this->job_request_id === null;
+    }
+
+    /**
+     * Vacancies of the mining flow: created directly by RR. HH., without a job request (Fase 2B). Every inherited
+     * vacancy is born from a job request, so the relation decides the flow; titles, names and emails never do.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeMiningFlow(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('job_request_id'));
+    }
+
+    public function isReceptionClosed(): bool
+    {
+        return $this->status === VacancyStatus::ReceptionClosed;
     }
 
     /**

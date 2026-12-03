@@ -5,6 +5,7 @@ namespace App\Services\Reports;
 use App\Enums\ApplicationStatus;
 use App\Enums\VacancyStatus;
 use App\Models\Application;
+use App\Models\User;
 use App\Models\Vacancy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +40,18 @@ final class RecruitmentReportService
         ApplicationStatus::Interview,
         ApplicationStatus::Finalist,
         ApplicationStatus::Selected,
+        // Fase 2B: the mining «Preseleccionado» is the human preselection decision itself.
+        ApplicationStatus::Preselected,
+    ];
+
+    /**
+     * Fase 2B: states whose entry in the stage history dates the preselection (inherited and mining flows).
+     *
+     * @var list<ApplicationStatus>
+     */
+    private const PRESELECTION_ENTRY = [
+        ApplicationStatus::Shortlisted,
+        ApplicationStatus::Preselected,
     ];
 
     /**
@@ -47,6 +60,8 @@ final class RecruitmentReportService
     private const IN_ASSESSMENT = [
         ApplicationStatus::Evaluation,
         ApplicationStatus::Interview,
+        // Fase 2B: initial evaluation of the mining flow.
+        ApplicationStatus::InitialEvaluation,
     ];
 
     /**
@@ -63,8 +78,9 @@ final class RecruitmentReportService
         CarbonImmutable $to,
         ?int $vacancyId = null,
         ?ApplicationStatus $status = null,
+        ?int $candidateId = null,
     ): array {
-        $rows = $this->applicationRows($organizationId, $from, $to, $vacancyId, $status);
+        $rows = $this->applicationRows($organizationId, $from, $to, $vacancyId, $status, $candidateId);
 
         return [
             'indicators' => $this->indicators($rows, $this->publishedVacancies($organizationId, $from, $to, $vacancyId)),
@@ -79,6 +95,55 @@ final class RecruitmentReportService
      *
      * @return array<int, array{value: string, label: string}>
      */
+    /**
+     * Lote funcional (R-22): people who applied to the organization, by name, for the «postulante» cut.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function candidateOptions(int $organizationId): array
+    {
+        return User::query()
+            ->whereIn('id', Application::query()->where('organization_id', $organizationId)->select('candidate_id'))
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->map(fn (User $candidate) => ['value' => (string) $candidate->id, 'label' => $candidate->name])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Lote funcional (R-22): one row per application of the filtered set, for the export. Only what the report shows:
+     * no email, phone, scores, observations, justifications or filter results.
+     *
+     * @return list<array<string, string>>
+     */
+    public function exportRows(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?int $vacancyId, ?ApplicationStatus $status, ?int $candidateId): array
+    {
+        return Application::query()
+            ->where('applications.organization_id', $organizationId)
+            ->whereBetween('applications.applied_at', [$from, $to])
+            ->when($vacancyId, fn (Builder $query) => $query->where('applications.vacancy_id', $vacancyId))
+            ->when($status, fn (Builder $query) => $query->where('applications.status', $status))
+            ->when($candidateId, fn (Builder $query) => $query->where('applications.candidate_id', $candidateId))
+            ->with(['vacancy:id,code,title,area', 'candidate:id,name'])
+            ->orderBy('applications.applied_at')
+            ->orderBy('applications.id')
+            ->get()
+            ->map(fn (Application $application) => [
+                'Código de postulación' => $application->trackingCode(),
+                'Código de vacante' => (string) $application->vacancy?->code,
+                'Cargo' => (string) $application->vacancy?->title,
+                'Área' => (string) ($application->vacancy?->area ?? ''),
+                'Postulante' => (string) $application->candidate?->name,
+                'Etapa actual' => $application->status->label(),
+                'Fecha de postulación' => $application->applied_at->format('Y-m-d H:i'),
+                'Último cambio de etapa' => $application->stage_changed_at?->format('Y-m-d H:i') ?? '',
+            ])
+            ->values()
+            ->all();
+    }
+
     public function vacancyOptions(int $organizationId): array
     {
         return Vacancy::query()
@@ -100,19 +165,23 @@ final class RecruitmentReportService
      *
      * @return Collection<int, ReportRow>
      */
-    private function applicationRows(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?int $vacancyId, ?ApplicationStatus $status): Collection
+    private function applicationRows(int $organizationId, CarbonImmutable $from, CarbonImmutable $to, ?int $vacancyId, ?ApplicationStatus $status, ?int $candidateId = null): Collection
     {
         $firstShortlist = DB::table('application_stage_histories')
             ->selectRaw('min(application_stage_histories.created_at)')
             ->whereColumn('application_stage_histories.application_id', 'applications.id')
             ->where('application_stage_histories.organization_id', $organizationId)
-            ->where('application_stage_histories.to_status', ApplicationStatus::Shortlisted->value);
+            ->whereIn('application_stage_histories.to_status', array_map(
+                fn (ApplicationStatus $status) => $status->value,
+                self::PRESELECTION_ENTRY,
+            ));
 
         return Application::query()
             ->where('applications.organization_id', $organizationId)
             ->whereBetween('applications.applied_at', [$from, $to])
             ->when($vacancyId, fn (Builder $query) => $query->where('applications.vacancy_id', $vacancyId))
             ->when($status, fn (Builder $query) => $query->where('applications.status', $status))
+            ->when($candidateId, fn (Builder $query) => $query->where('applications.candidate_id', $candidateId))
             ->toBase()
             ->select(['applications.vacancy_id', 'applications.status', 'applications.applied_at'])
             ->selectSub($firstShortlist, 'shortlisted_at')
@@ -175,10 +244,11 @@ final class RecruitmentReportService
     {
         $counts = $rows->countBy(fn (object $row) => $row->status->value);
 
+        // Fase 2B: the states of the flow in use, plus any other state that still has applications.
         return array_map(fn (ApplicationStatus $case) => [
             ...$case->present(),
             'count' => (int) ($counts[$case->value] ?? 0),
-        ], ApplicationStatus::cases());
+        ], ApplicationStatus::listed($counts->all()));
     }
 
     /**
